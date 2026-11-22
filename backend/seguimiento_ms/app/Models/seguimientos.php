@@ -4,8 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Clientes extends Model
+class Seguimientos extends Model
 {
-    protected $table = 'clientes';
+    protected $table = 'seguimientos';
     public $timestamps = false;
 }

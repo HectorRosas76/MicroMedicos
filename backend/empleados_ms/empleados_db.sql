@@ -1,3 +1,7 @@
+-- Base de datos de empleados_ms
+CREATE DATABASE IF NOT EXISTS empleados_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE empleados_db;
+
 CREATE TABLE empleados (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     nombres VARCHAR(100) NOT NULL,

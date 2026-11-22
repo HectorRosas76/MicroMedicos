@@ -1,17 +1,17 @@
 <?php
 
-use App\Presentation\Repositories\ClientsRepository;
+use App\Presentation\Repositories\DisabilitiesRepository;
 
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 return function (App $app) {
 
-    $app->group('/clientes', function (RouteCollectorProxy $group) {
-        $group->get('', [ClientsRepository::class, 'get_all_clients']);
-        $group->get('/{id}', [ClientsRepository::class, 'get_client']);
-        $group->post('', [ClientsRepository::class, 'create_client']);
-        $group->put('/{id}', [ClientsRepository::class, 'update_client']);
-        $group->delete('/{id}', [ClientsRepository::class, 'delete_client']);
+    $app->group('/incapacidades', function (RouteCollectorProxy $group) {
+        $group->get('', [DisabilitiesRepository::class, 'get_all_disabilities']);
+        $group->get('/{id}', [DisabilitiesRepository::class, 'get_disability']);
+        $group->post('', [DisabilitiesRepository::class, 'create_disability']);
+        $group->put('/{id}', [DisabilitiesRepository::class, 'update_disability']);
+        $group->delete('/{id}', [DisabilitiesRepository::class, 'delete_disability']);
     });
 };

@@ -1,24 +1,22 @@
+-- Base de datos de incapacidades_ms
+CREATE DATABASE IF NOT EXISTS incapacidades_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE incapacidades_db;
+
 CREATE TABLE incapacidades (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-
     empleado_id BIGINT UNSIGNED NOT NULL,
-
     fecha_inicio DATE NOT NULL,
     fecha_fin DATE NOT NULL,
-
     tipo ENUM(
         'enfermedad_general',
         'accidente_laboral',
         'licencia_medica',
         'incapacidad_temporal'
     ) NOT NULL,
-
     diagnostico_general TEXT NOT NULL,
     entidad_medica VARCHAR(150) NOT NULL,
     observaciones TEXT NULL,
-
     dias_incapacidad INT NOT NULL,
-
     estado ENUM(
         'registrada',
         'en_revision',
@@ -26,7 +24,6 @@ CREATE TABLE incapacidades (
         'rechazada',
         'finalizada'
     ) DEFAULT 'registrada',
-
     created_at TIMESTAMP NULL DEFAULT NULL,
     updated_at TIMESTAMP NULL DEFAULT NULL
 );

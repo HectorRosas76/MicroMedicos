@@ -2,16 +2,16 @@
 
 namespace App\Presentation\Repositories;
 
-use App\Controllers\ClientsController;
+use App\Controllers\FollowupsController;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
-class ClientsRepository
+class FollowupsRepository
 {
 
-    function get_all_clients(Request $req, Response $resp, $args): Response
+    function get_all_followups(Request $req, Response $resp, $args): Response
     {
-        $controller = new ClientsController();
+        $controller = new FollowupsController();
         $rows = $controller->all();
         if (count($rows) == 0) {
             return $resp->withStatus(204);
@@ -23,11 +23,11 @@ class ClientsRepository
         }
     }
 
-    function get_client(Request $req, Response $resp, $args): Response
+    function get_followup(Request $req, Response $resp, $args): Response
     {
         $id = $args["id"];
-        $controller = new ClientsController();
-        $row = $controller->find_client_by_id($id);
+        $controller = new FollowupsController();
+        $row = $controller->find_followup_by_id($id);
         if (empty($row)) {
             return $resp->withStatus(404);
         } else {
@@ -38,9 +38,9 @@ class ClientsRepository
         }
     }
 
-    function create_client(Request $req, Response $resp, $args): Response
+    function create_followup(Request $req, Response $resp, $args): Response
     {
-        $controller = new ClientsController();
+        $controller = new FollowupsController();
         $body = $req->getBody()->getContents();
         $data = json_decode($body, true);
         $row = $controller->create($data);
@@ -54,12 +54,12 @@ class ClientsRepository
         }
     }
 
-    function update_client(Request $req, Response $resp, $args): Response
+    function update_followup(Request $req, Response $resp, $args): Response
     {
         $id = $args["id"];
         $body = $req->getBody()->getContents();
         $data = json_decode($body, true);
-        $controller = new ClientsController();
+        $controller = new FollowupsController();
         $row = $controller->update($id, $data);
         if (empty($row)) {
             return $resp->withStatus(400);
@@ -71,10 +71,10 @@ class ClientsRepository
         }
     }
 
-    function delete_client(Request $req, Response $resp, $args): Response
+    function delete_followup(Request $req, Response $resp, $args): Response
     {
         $id = $args["id"];
-        $controller = new ClientsController();
+        $controller = new FollowupsController();
         $row = $controller->delete($id);
         if (empty($row)) {
             return $resp->withStatus(400);

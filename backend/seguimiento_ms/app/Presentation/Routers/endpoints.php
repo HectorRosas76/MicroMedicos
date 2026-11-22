@@ -1,17 +1,17 @@
 <?php
 
-use App\Presentation\Repositories\ClientsRepository;
+use App\Presentation\Repositories\FollowupsRepository;
 
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 return function (App $app) {
 
-    $app->group('/clientes', function (RouteCollectorProxy $group) {
-        $group->get('', [ClientsRepository::class, 'get_all_clients']);
-        $group->get('/{id}', [ClientsRepository::class, 'get_client']);
-        $group->post('', [ClientsRepository::class, 'create_client']);
-        $group->put('/{id}', [ClientsRepository::class, 'update_client']);
-        $group->delete('/{id}', [ClientsRepository::class, 'delete_client']);
+    $app->group('/seguimientos', function (RouteCollectorProxy $group) {
+        $group->get('', [FollowupsRepository::class, 'get_all_followups']);
+        $group->get('/{id}', [FollowupsRepository::class, 'get_followup']);
+        $group->post('', [FollowupsRepository::class, 'create_followup']);
+        $group->put('/{id}', [FollowupsRepository::class, 'update_followup']);
+        $group->delete('/{id}', [FollowupsRepository::class, 'delete_followup']);
     });
 };

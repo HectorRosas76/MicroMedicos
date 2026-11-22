@@ -1,17 +1,17 @@
 <?php
 
-use App\Presentation\Repositories\ClientsRepository;
+use App\Presentation\Repositories\EmployeesRepository;
 
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
 return function (App $app) {
 
-    $app->group('/clientes', function (RouteCollectorProxy $group) {
-        $group->get('', [ClientsRepository::class, 'get_all_clients']);
-        $group->get('/{id}', [ClientsRepository::class, 'get_client']);
-        $group->post('', [ClientsRepository::class, 'create_client']);
-        $group->put('/{id}', [ClientsRepository::class, 'update_client']);
-        $group->delete('/{id}', [ClientsRepository::class, 'delete_client']);
+    $app->group('/empleados', function (RouteCollectorProxy $group) {
+        $group->get('', [EmployeesRepository::class, 'get_all_employees']);
+        $group->get('/{id}', [EmployeesRepository::class, 'get_employee']);
+        $group->post('', [EmployeesRepository::class, 'create_employee']);
+        $group->put('/{id}', [EmployeesRepository::class, 'update_employee']);
+        $group->delete('/{id}', [EmployeesRepository::class, 'delete_employee']);
     });
 };

@@ -1,12 +1,12 @@
+-- Base de datos de seguimiento_ms
+CREATE DATABASE IF NOT EXISTS seguimientos_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE seguimientos_db;
+
 CREATE TABLE seguimientos (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-
     incapacidad_id BIGINT UNSIGNED NOT NULL,
-
     fecha DATE NOT NULL,
-
     comentario TEXT NOT NULL,
-
     estado ENUM(
         'registrada',
         'en_revision',
@@ -14,7 +14,6 @@ CREATE TABLE seguimientos (
         'rechazada',
         'finalizada'
     ) NOT NULL,
-
     usuario_responsable VARCHAR(100) NOT NULL,
 
     created_at TIMESTAMP NULL DEFAULT NULL,
