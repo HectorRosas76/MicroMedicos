@@ -1,0 +1,12 @@
+Aplicacion de Incapacidades medicas
+
+Registra Usuarios, Empleados, Incapacidades y Seguimientos
+
+Para activar los servicios
+Usuarios - php -S 127.0.0.1:8091 -t public (PUERTO)
+Empleados - php -S 127.0.0.1:8081 -t public (PUERTO)
+Incapacidades - php -S 127.0.0.1:8071 -t public (PUERTO)
+Seguimientos - php -S 127.0.0.1:8061 -t public (PUERTO)
+
+
+Para funcionar, subir localmente la basedata de los micro servicio (copia directamente los sql de microservicios a phpmyadmin en el apartado SQL)
