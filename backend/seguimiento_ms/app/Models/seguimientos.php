@@ -7,5 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class Seguimientos extends Model
 {
     protected $table = 'seguimientos';
-    public $timestamps = false;
+    public $timestamps = true;
+
+    protected $fillable = [
+        'incapacidad_id', 'fecha', 'comentario', 'estado', 'usuario_responsable',
+    ];
 }

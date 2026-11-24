@@ -1,0 +1,209 @@
+# Probar con la extension "REST Client" de VS Code.
+# Primero ejecuta el login. Despues, cada peticion lleva la cabecera:
+#   Authorization: Usuario <usuario o correo>
+# Cambia @usuario para probar con otro usuario (o usa el correo).
+
+@auth = http://127.0.0.1:8091
+@empleados = http://127.0.0.1:8081
+@incapacidades = http://127.0.0.1:8071
+@seguimiento = http://127.0.0.1:8061
+@usuario = admin
+
+############################ AUTH (8091) ############################
+
+### Login (usuario o correo + contrasena). Abre la sesion.
+POST {{auth}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "admin",
+  "contrasena": "admin123"
+}
+
+### Validar sesion (lo usan los demas microservicios)
+GET {{auth}}/auth/validar
+Authorization: Usuario {{usuario}}
+
+### Logout
+POST {{auth}}/auth/logout
+Authorization: Usuario {{usuario}}
+
+### Usuarios (CRUD)
+GET {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+
+###
+POST {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombre": "Maria Perez",
+  "correo": "maria@empresa.com",
+  "usuario": "maria",
+  "contrasena": "maria123",
+  "rol": "gestion_humana"
+}
+
+###
+PUT {{auth}}/usuarios/3
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "rol": "administrador" }
+
+###
+DELETE {{auth}}/usuarios/3
+Authorization: Usuario {{usuario}}
+
+############################ EMPLEADOS (8081) ############################
+
+### Listar / buscar (filtros opcionales: documento, area, estado)
+GET {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+
+###
+GET {{empleados}}/empleados?documento=1000123456
+Authorization: Usuario {{usuario}}
+
+###
+GET {{empleados}}/empleados?area=Tecnologia&estado=activo
+Authorization: Usuario {{usuario}}
+
+###
+GET {{empleados}}/empleados/1
+Authorization: Usuario {{usuario}}
+
+### Crear
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Ana",
+  "apellidos": "Gomez",
+  "documento": "1000999888",
+  "correo": "ana@empresa.com",
+  "telefono": "3005550000",
+  "cargo": "Contadora",
+  "area": "Finanzas",
+  "fecha_ingreso": "2025-03-01"
+}
+
+### Editar (puede enviarse solo lo que cambia)
+PUT {{empleados}}/empleados/1
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "cargo": "Analista Senior",
+  "area": "Tecnologia"
+}
+
+### Cambiar estado (activo | inactivo)
+PUT {{empleados}}/empleados/1/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "estado": "inactivo" }
+
+############################ INCAPACIDADES (8071) ############################
+
+### Listar / buscar (empleado_id, estado, tipo, fecha, desde, hasta)
+GET {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+
+###
+GET {{incapacidades}}/incapacidades?empleado_id=1
+Authorization: Usuario {{usuario}}
+
+###
+GET {{incapacidades}}/incapacidades?estado=aprobada&tipo=enfermedad_general
+Authorization: Usuario {{usuario}}
+
+### Vigentes en un dia
+GET {{incapacidades}}/incapacidades?fecha=2026-06-03
+Authorization: Usuario {{usuario}}
+
+### Que se crucen con un rango
+GET {{incapacidades}}/incapacidades?desde=2026-06-01&hasta=2026-06-30
+Authorization: Usuario {{usuario}}
+
+###
+GET {{incapacidades}}/incapacidades/1
+Authorization: Usuario {{usuario}}
+
+### Registrar (dias_incapacidad se calcula solo; estado inicial = registrada)
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": 1,
+  "fecha_inicio": "2026-07-01",
+  "fecha_fin": "2026-07-04",
+  "tipo": "enfermedad_general",
+  "diagnostico_general": "Gripe",
+  "entidad_medica": "Clinica Central",
+  "observaciones": "Reposo en casa"
+}
+
+### Editar fechas / observaciones / estado
+PUT {{incapacidades}}/incapacidades/3
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "fecha_fin": "2026-07-06",
+  "observaciones": "Se extiende el reposo"
+}
+
+### Cambiar estado (directo, sin dejar historial)
+PUT {{incapacidades}}/incapacidades/3/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "estado": "en_revision" }
+
+### Finalizar
+PUT {{incapacidades}}/incapacidades/3/finalizar
+Authorization: Usuario {{usuario}}
+
+############################ SEGUIMIENTO (8061) ############################
+
+### Listar (incapacidad_id, estado, usuario_responsable, fecha)
+GET {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+
+###
+GET {{seguimiento}}/seguimientos?incapacidad_id=1&estado=aprobada
+Authorization: Usuario {{usuario}}
+
+###
+GET {{seguimiento}}/seguimientos/1
+Authorization: Usuario {{usuario}}
+
+### Historial completo de una incapacidad
+GET {{seguimiento}}/seguimientos/incapacidad/1
+Authorization: Usuario {{usuario}}
+
+### Registrar seguimiento (actualiza tambien el estado en incapacidades; el responsable es el usuario de la cabecera)
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "incapacidad_id": 2,
+  "comentario": "Soportes medicos validados",
+  "estado": "aprobada"
+}
+
+### Actualizar estado de una incapacidad (deja registro en el historial; comentario opcional)
+PUT {{seguimiento}}/seguimientos/incapacidad/2/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "estado": "finalizada",
+  "comentario": "El empleado se reintegro"
+}

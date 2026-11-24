@@ -7,5 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 class Empleados extends Model
 {
     protected $table = 'empleados';
-    public $timestamps = false;
+    public $timestamps = true;
+
+    protected $fillable = [
+        'nombres', 'apellidos', 'documento', 'correo', 'telefono',
+        'cargo', 'area', 'fecha_ingreso', 'estado',
+    ];
 }

@@ -2,11 +2,53 @@ Aplicacion de Incapacidades medicas
 
 Registra Usuarios, Empleados, Incapacidades y Seguimientos
 
-Para activar los servicios
+Para activar los servicios (cada uno en su carpeta, en una terminal distinta)
 Usuarios - php -S 127.0.0.1:8091 -t public (PUERTO)
 Empleados - php -S 127.0.0.1:8081 -t public (PUERTO)
 Incapacidades - php -S 127.0.0.1:8071 -t public (PUERTO)
 Seguimientos - php -S 127.0.0.1:8061 -t public (PUERTO)
 
+LOS 4 DEBEN ESTAR ENCENDIDOS: empleados, incapacidades y seguimiento validan al usuario
+llamando a auth (8091); incapacidades consulta a empleados (8081); seguimiento consulta
+y actualiza a incapacidades (8071). Requiere la extension curl activa en el php.ini.
 
 Para funcionar, subir localmente la basedata de los micro servicio (copia directamente los sql de microservicios a phpmyadmin en el apartado SQL)
+
+Usuarios de prueba: admin / admin123  y  gestionhumana / gh123
+
+AUTENTICACION (sin tokens): primero POST /auth/login con {usuario | correo, contrasena}; abre la sesion.
+Despues, todas las rutas (menos el login) exigen la cabecera
+    Authorization: Usuario <usuario o correo>
+y auth verifica que ese usuario exista, este activo y tenga la sesion abierta.
+POST /auth/logout cierra la sesion.
+
+URLS
+ ms-auth (8091)
+   POST   /auth/login                           (publico) {usuario | correo, contrasena}
+   POST   /auth/logout
+   GET    /auth/validar
+   GET/POST /usuarios      GET/PUT/DELETE /usuarios/{id}
+
+ ms-empleados (8081)
+   GET    /empleados?documento=&area=&estado=
+   GET    /empleados/{id}
+   POST   /empleados
+   PUT    /empleados/{id}
+   PUT    /empleados/{id}/estado               {estado: activo|inactivo}
+
+ ms-incapacidades (8071)
+   GET    /incapacidades?empleado_id=&estado=&tipo=&fecha=&desde=&hasta=
+   GET    /incapacidades/{id}
+   POST   /incapacidades
+   PUT    /incapacidades/{id}
+   PUT    /incapacidades/{id}/estado           {estado}
+   PUT    /incapacidades/{id}/finalizar
+
+ ms-seguimiento (8061)
+   GET    /seguimientos?incapacidad_id=&estado=&usuario_responsable=&fecha=
+   GET    /seguimientos/{id}
+   GET    /seguimientos/incapacidad/{incapacidad_id}      (historial completo)
+   POST   /seguimientos
+   PUT    /seguimientos/incapacidad/{incapacidad_id}/estado
+
+Ejemplos listos para probar en endpoints.http (extension REST Client de VS Code).
