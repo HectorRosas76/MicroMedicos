@@ -2,10 +2,9 @@
 
 namespace App\Controllers;
 
-use App\Base\ApiException;
-use App\Base\Validar;
 use App\Models\Empleados;
 use DateTime;
+use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 
 class EmployeesController
@@ -27,7 +26,7 @@ class EmployeesController
             $q->where('area', 'like', '%' . $filtros['area'] . '%');
         }
         if (!empty($filtros['estado'])) {
-            Validar::enum('estado', $filtros['estado'], self::ESTADOS);
+            $this->validar_estado($filtros['estado']);
             $q->where('estado', $filtros['estado']);
         }
         return $q->orderBy('id')->get();
@@ -37,14 +36,14 @@ class EmployeesController
     {
         $employee = Empleados::find($id);
         if (empty($employee)) {
-            throw new ApiException("El empleado $id no existe", 404);
+            throw new DomainException("El empleado $id no existe", 404);
         }
         return $employee;
     }
 
     function create(array $data): Empleados
     {
-        Validar::requeridos($data, self::OBLIGATORIOS);
+        $this->requeridos($data, self::OBLIGATORIOS);
         $data['estado'] = $data['estado'] ?? 'activo';
         $this->validar($data);
         $this->duplicados($data);
@@ -58,7 +57,7 @@ class EmployeesController
         $employee = $this->find_employee_by_id($id);
         $final = array_merge($employee->getAttributes(), $data);
 
-        Validar::requeridos($final, self::OBLIGATORIOS);
+        $this->requeridos($final, self::OBLIGATORIOS);
         $this->validar($final);
         $this->duplicados($final, $id);
 
@@ -68,8 +67,8 @@ class EmployeesController
 
     function change_status(int $id, array $data): Empleados
     {
-        Validar::requeridos($data, ['estado']);
-        Validar::enum('estado', $data['estado'], self::ESTADOS);
+        $this->requeridos($data, ['estado']);
+        $this->validar_estado($data['estado']);
 
         $employee = $this->find_employee_by_id($id);
         $employee->estado = $data['estado'];
@@ -77,14 +76,45 @@ class EmployeesController
         return $employee;
     }
 
+    // ---------- Validaciones ----------
+
+    private function requeridos(array $data, array $campos): void
+    {
+        $faltan = [];
+        foreach ($campos as $c) {
+            if (!isset($data[$c]) || is_array($data[$c]) || trim((string) $data[$c]) === '') {
+                $faltan[] = $c;
+            }
+        }
+        if ($faltan) {
+            throw new DomainException('Campos obligatorios o inválidos: ' . implode(', ', $faltan), 422);
+        }
+    }
+
+    private function validar_estado(mixed $estado): void
+    {
+        if (!in_array($estado, self::ESTADOS, true)) {
+            throw new DomainException('estado debe ser uno de: ' . implode(', ', self::ESTADOS), 422);
+        }
+    }
+
     private function validar(array $data): void
     {
-        Validar::correo('correo', $data['correo']);
-        Validar::enum('estado', $data['estado'], self::ESTADOS);
+        if (!filter_var($data['correo'], FILTER_VALIDATE_EMAIL)) {
+            throw new DomainException('correo no es un correo válido', 422);
+        }
+        $this->validar_estado($data['estado']);
 
-        $ingreso = Validar::fecha('fecha_ingreso', $data['fecha_ingreso']);
+        // fecha_ingreso: fecha real YYYY-MM-DD y no futura
+        $ingreso = is_string($data['fecha_ingreso'])
+            ? DateTime::createFromFormat('!Y-m-d', $data['fecha_ingreso'])
+            : false;
+        $err = DateTime::getLastErrors();
+        if (!$ingreso || ($err && ($err['warning_count'] > 0 || $err['error_count'] > 0))) {
+            throw new DomainException('fecha_ingreso debe tener formato YYYY-MM-DD y ser una fecha real', 422);
+        }
         if ($ingreso > new DateTime('today')) {
-            throw new ApiException('Fecha inválida', 422, ['fecha_ingreso' => 'no puede ser futura']);
+            throw new DomainException('fecha_ingreso no puede ser futura', 422);
         }
     }
 
@@ -97,9 +127,7 @@ class EmployeesController
                 $q->where('id', '!=', $ignorarId);
             }
             if ($q->exists()) {
-                throw new ApiException('Registro duplicado', 409, [
-                    $campo => 'ya existe un empleado con este ' . $campo,
-                ]);
+                throw new DomainException("Ya existe un empleado con este $campo", 409);
             }
         }
     }

@@ -52,3 +52,14 @@ URLS
    PUT    /seguimientos/incapacidad/{incapacidad_id}/estado
 
 Ejemplos listos para probar en endpoints.http (extension REST Client de VS Code).
+
+ESTRUCTURA DE CADA MICROSERVICIO (igual que los demas proyectos)
+   app/Base/cors.php y database.php          -> solo CORS y conexion a la BD
+   app/Models/                               -> tabla (Eloquent)
+   app/Controllers/                          -> logica y validaciones
+   app/Presentation/Repositories/            -> recibe la peticion y responde el JSON
+   app/Presentation/Routers/endpoints.php    -> las URL (y la verificacion del usuario)
+   app/Services/Servicios.php                -> SOLO en empleados, incapacidades y seguimiento: llamadas HTTP a otros microservicios
+   public/index.php                          -> arranque (y formato JSON de los errores)
+
+ERRORES: siempre JSON  {"error": "mensaje"}  con 401 (sin sesion), 404, 409 (duplicado), 422 (validacion).

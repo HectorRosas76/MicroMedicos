@@ -2,11 +2,10 @@
 
 namespace App\Controllers;
 
-use App\Base\ApiException;
-use App\Base\ServiceClient;
-use App\Base\Services;
-use App\Base\Validar;
 use App\Models\Seguimientos;
+use App\Services\Servicios;
+use DateTime;
+use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 
 class FollowupsController
@@ -18,17 +17,17 @@ class FollowupsController
     {
         $q = Seguimientos::query();
         if (!empty($f['incapacidad_id'])) {
-            $q->where('incapacidad_id', Validar::entero('incapacidad_id', $f['incapacidad_id']));
+            $q->where('incapacidad_id', $this->entero('incapacidad_id', $f['incapacidad_id']));
         }
         if (!empty($f['estado'])) {
-            Validar::enum('estado', $f['estado'], self::ESTADOS);
+            $this->enum('estado', $f['estado'], self::ESTADOS);
             $q->where('estado', $f['estado']);
         }
         if (!empty($f['usuario_responsable'])) {
             $q->where('usuario_responsable', $f['usuario_responsable']);
         }
         if (!empty($f['fecha'])) {
-            $q->where('fecha', Validar::fecha('fecha', $f['fecha'])->format('Y-m-d'));
+            $q->where('fecha', $this->fecha('fecha', $f['fecha'])->format('Y-m-d'));
         }
         return $q->orderBy('id')->get();
     }
@@ -37,7 +36,7 @@ class FollowupsController
     {
         $followup = Seguimientos::find($id);
         if (empty($followup)) {
-            throw new ApiException("El seguimiento $id no existe", 404);
+            throw new DomainException("El seguimiento $id no existe", 404);
         }
         return $followup;
     }
@@ -57,31 +56,29 @@ class FollowupsController
      */
     function create(array $data, string $identidad, string $usuarioAutenticado): Seguimientos
     {
-        Validar::requeridos($data, ['incapacidad_id', 'comentario', 'estado']); // no seguimientos vacios
-        $incapacidadId = Validar::entero('incapacidad_id', $data['incapacidad_id']);
-        Validar::enum('estado', $data['estado'], self::ESTADOS);
+        $this->requeridos($data, ['incapacidad_id', 'comentario', 'estado']); // no seguimientos vacios
+        $incapacidadId = $this->entero('incapacidad_id', $data['incapacidad_id']);
+        $this->enum('estado', $data['estado'], self::ESTADOS);
 
         $fecha = !empty($data['fecha'])
-            ? Validar::fecha('fecha', $data['fecha'])->format('Y-m-d')
+            ? $this->fecha('fecha', $data['fecha'])->format('Y-m-d')
             : date('Y-m-d');
 
         // El responsable es el usuario autenticado (existe y tiene sesion activa)
         $responsable = $data['usuario_responsable'] ?? $usuarioAutenticado;
         if ($responsable !== $usuarioAutenticado) {
-            throw new ApiException('Usuario responsable inválido', 422, [
-                'usuario_responsable' => "debe ser el usuario autenticado ($usuarioAutenticado)",
-            ]);
+            throw new DomainException("usuario_responsable debe ser el usuario autenticado ($usuarioAutenticado)", 422);
         }
 
-        $incapacidad = $this->consultar_incapacidad($incapacidadId, $identidad);
+        $incapacidad = Servicios::consultarIncapacidad($incapacidadId, $identidad);
         if (($incapacidad['estado'] ?? null) !== $data['estado']) {
-            $this->sincronizar_estado($incapacidadId, $data['estado'], $identidad);
+            Servicios::actualizarEstadoIncapacidad($incapacidadId, $data['estado'], $identidad);
         }
 
         return Seguimientos::create([
             'incapacidad_id' => $incapacidadId,
             'fecha' => $fecha,
-            'comentario' => trim($data['comentario']),
+            'comentario' => trim((string) $data['comentario']),
             'estado' => $data['estado'],
             'usuario_responsable' => $responsable,
         ]);
@@ -90,42 +87,51 @@ class FollowupsController
     /** Actualizar estado de una incapacidad: deja registro en el historial. */
     function change_status(int $incapacidadId, array $data, string $identidad, string $usuarioAutenticado): Seguimientos
     {
-        Validar::requeridos($data, ['estado']);
+        $this->requeridos($data, ['estado']);
         $data['incapacidad_id'] = $incapacidadId;
-        if (empty($data['comentario']) || trim($data['comentario']) === '') {
+        if (empty($data['comentario']) || trim((string) $data['comentario']) === '') {
             $data['comentario'] = 'Cambio de estado a ' . $data['estado'];
         }
         return $this->create($data, $identidad, $usuarioAutenticado);
     }
 
-    // ---------- Comunicacion con ms-incapacidades ----------
+    // ---------- Validaciones ----------
 
-    /** La incapacidad debe existir. Devuelve sus datos. */
-    private function consultar_incapacidad(int $id, string $identidad): array
+    private function requeridos(array $data, array $campos): void
     {
-        $r = ServiceClient::request('GET', Services::INCAPACIDADES . "/incapacidades/$id", $identidad);
-        if ($r['status'] === 404) {
-            throw new ApiException('La incapacidad no existe', 422, ['incapacidad_id' => 'no existe']);
+        $faltan = [];
+        foreach ($campos as $c) {
+            if (!isset($data[$c]) || is_array($data[$c]) || trim((string) $data[$c]) === '') {
+                $faltan[] = $c;
+            }
         }
-        if ($r['status'] === 401) {
-            throw new ApiException('Usuario no autenticado o sesión inactiva', 401);
+        if ($faltan) {
+            throw new DomainException('Campos obligatorios o inválidos: ' . implode(', ', $faltan), 422);
         }
-        if ($r['status'] !== 200 || !is_array($r['data'])) {
-            throw new ApiException('No fue posible validar la incapacidad en ms-incapacidades', 502);
-        }
-        return $r['data'];
     }
 
-    private function sincronizar_estado(int $id, string $estado, string $identidad): void
+    private function enum(string $campo, mixed $valor, array $permitidos): void
     {
-        $r = ServiceClient::request(
-            'PUT',
-            Services::INCAPACIDADES . "/incapacidades/$id/estado",
-            $identidad,
-            ['estado' => $estado]
-        );
-        if ($r['status'] !== 200) {
-            throw new ApiException('No fue posible actualizar el estado en ms-incapacidades', 502);
+        if (!in_array($valor, $permitidos, true)) {
+            throw new DomainException("$campo debe ser uno de: " . implode(', ', $permitidos), 422);
         }
+    }
+
+    private function entero(string $campo, mixed $valor): int
+    {
+        if (filter_var($valor, FILTER_VALIDATE_INT) === false || (int) $valor < 1) {
+            throw new DomainException("$campo debe ser un entero positivo", 422);
+        }
+        return (int) $valor;
+    }
+
+    private function fecha(string $campo, mixed $valor): DateTime
+    {
+        $d = is_string($valor) ? DateTime::createFromFormat('!Y-m-d', $valor) : false;
+        $err = DateTime::getLastErrors();
+        if (!$d || ($err && ($err['warning_count'] > 0 || $err['error_count'] > 0))) {
+            throw new DomainException("$campo debe tener formato YYYY-MM-DD y ser una fecha real", 422);
+        }
+        return $d;
     }
 }

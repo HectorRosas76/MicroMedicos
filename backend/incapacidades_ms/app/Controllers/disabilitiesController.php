@@ -2,12 +2,10 @@
 
 namespace App\Controllers;
 
-use App\Base\ApiException;
-use App\Base\ServiceClient;
-use App\Base\Services;
-use App\Base\Validar;
 use App\Models\Incapacidades;
+use App\Services\Servicios;
 use DateTime;
+use DomainException;
 use Illuminate\Database\Eloquent\Collection;
 
 class DisabilitiesController
@@ -25,25 +23,25 @@ class DisabilitiesController
         $q = Incapacidades::query();
 
         if (!empty($f['empleado_id'])) {
-            $q->where('empleado_id', Validar::entero('empleado_id', $f['empleado_id']));
+            $q->where('empleado_id', $this->entero('empleado_id', $f['empleado_id']));
         }
         if (!empty($f['estado'])) {
-            Validar::enum('estado', $f['estado'], self::ESTADOS);
+            $this->enum('estado', $f['estado'], self::ESTADOS);
             $q->where('estado', $f['estado']);
         }
         if (!empty($f['tipo'])) {
-            Validar::enum('tipo', $f['tipo'], self::TIPOS);
+            $this->enum('tipo', $f['tipo'], self::TIPOS);
             $q->where('tipo', $f['tipo']);
         }
         if (!empty($f['fecha'])) {
-            $dia = Validar::fecha('fecha', $f['fecha'])->format('Y-m-d');
+            $dia = $this->fecha('fecha', $f['fecha'])->format('Y-m-d');
             $q->where('fecha_inicio', '<=', $dia)->where('fecha_fin', '>=', $dia);
         }
         if (!empty($f['desde'])) {
-            $q->where('fecha_fin', '>=', Validar::fecha('desde', $f['desde'])->format('Y-m-d'));
+            $q->where('fecha_fin', '>=', $this->fecha('desde', $f['desde'])->format('Y-m-d'));
         }
         if (!empty($f['hasta'])) {
-            $q->where('fecha_inicio', '<=', Validar::fecha('hasta', $f['hasta'])->format('Y-m-d'));
+            $q->where('fecha_inicio', '<=', $this->fecha('hasta', $f['hasta'])->format('Y-m-d'));
         }
 
         return $q->orderBy('id')->get();
@@ -53,22 +51,22 @@ class DisabilitiesController
     {
         $disability = Incapacidades::find($id);
         if (empty($disability)) {
-            throw new ApiException("La incapacidad $id no existe", 404);
+            throw new DomainException("La incapacidad $id no existe", 404);
         }
         return $disability;
     }
 
     function create(array $data, string $identidad): Incapacidades
     {
-        Validar::requeridos($data, [
+        $this->requeridos($data, [
             'empleado_id', 'fecha_inicio', 'fecha_fin', 'tipo',
             'diagnostico_general', 'entidad_medica',
         ]);
-        $empleadoId = Validar::entero('empleado_id', $data['empleado_id']);
-        Validar::enum('tipo', $data['tipo'], self::TIPOS);
+        $empleadoId = $this->entero('empleado_id', $data['empleado_id']);
+        $this->enum('tipo', $data['tipo'], self::TIPOS);
         [$inicio, $fin] = $this->rango($data);
 
-        $this->validar_empleado($empleadoId, $identidad);   // consulta a ms-empleados
+        Servicios::validarEmpleado($empleadoId, $identidad);   // consulta a ms-empleados
         $this->validar_duplicado($empleadoId, $inicio, $fin);
 
         $data['empleado_id'] = $empleadoId;
@@ -85,9 +83,9 @@ class DisabilitiesController
         unset($data['empleado_id'], $data['dias_incapacidad']);
         $final = array_merge($disability->getAttributes(), $data);
 
-        Validar::requeridos($final, ['fecha_inicio', 'fecha_fin', 'tipo', 'diagnostico_general', 'entidad_medica']);
-        Validar::enum('tipo', $final['tipo'], self::TIPOS);
-        Validar::enum('estado', $final['estado'], self::ESTADOS);
+        $this->requeridos($final, ['fecha_inicio', 'fecha_fin', 'tipo', 'diagnostico_general', 'entidad_medica']);
+        $this->enum('tipo', $final['tipo'], self::TIPOS);
+        $this->enum('estado', $final['estado'], self::ESTADOS);
         [$inicio, $fin] = $this->rango($final);
         if ($final['estado'] !== 'rechazada') { // una rechazada no bloquea ni es bloqueada
             $this->validar_duplicado((int) $disability->empleado_id, $inicio, $fin, $id);
@@ -101,8 +99,8 @@ class DisabilitiesController
 
     function change_status(int $id, array $data): Incapacidades
     {
-        Validar::requeridos($data, ['estado']);
-        Validar::enum('estado', $data['estado'], self::ESTADOS);
+        $this->requeridos($data, ['estado']);
+        $this->enum('estado', $data['estado'], self::ESTADOS);
 
         $disability = $this->find_disabilities_by_id($id);
         $disability->estado = $data['estado'];
@@ -117,15 +115,52 @@ class DisabilitiesController
 
     // ---------- Validaciones ----------
 
+    private function requeridos(array $data, array $campos): void
+    {
+        $faltan = [];
+        foreach ($campos as $c) {
+            if (!isset($data[$c]) || is_array($data[$c]) || trim((string) $data[$c]) === '') {
+                $faltan[] = $c;
+            }
+        }
+        if ($faltan) {
+            throw new DomainException('Campos obligatorios o inválidos: ' . implode(', ', $faltan), 422);
+        }
+    }
+
+    private function enum(string $campo, mixed $valor, array $permitidos): void
+    {
+        if (!in_array($valor, $permitidos, true)) {
+            throw new DomainException("$campo debe ser uno de: " . implode(', ', $permitidos), 422);
+        }
+    }
+
+    private function entero(string $campo, mixed $valor): int
+    {
+        if (filter_var($valor, FILTER_VALIDATE_INT) === false || (int) $valor < 1) {
+            throw new DomainException("$campo debe ser un entero positivo", 422);
+        }
+        return (int) $valor;
+    }
+
+    /** Fecha real en formato YYYY-MM-DD. */
+    private function fecha(string $campo, mixed $valor): DateTime
+    {
+        $d = is_string($valor) ? DateTime::createFromFormat('!Y-m-d', $valor) : false;
+        $err = DateTime::getLastErrors();
+        if (!$d || ($err && ($err['warning_count'] > 0 || $err['error_count'] > 0))) {
+            throw new DomainException("$campo debe tener formato YYYY-MM-DD y ser una fecha real", 422);
+        }
+        return $d;
+    }
+
     /** Fechas validas y fecha_fin >= fecha_inicio. */
     private function rango(array $data): array
     {
-        $inicio = Validar::fecha('fecha_inicio', $data['fecha_inicio']);
-        $fin = Validar::fecha('fecha_fin', $data['fecha_fin']);
+        $inicio = $this->fecha('fecha_inicio', $data['fecha_inicio']);
+        $fin = $this->fecha('fecha_fin', $data['fecha_fin']);
         if ($fin < $inicio) {
-            throw new ApiException('Rango de fechas inválido', 422, [
-                'fecha_fin' => 'no puede ser menor a fecha_inicio',
-            ]);
+            throw new DomainException('fecha_fin no puede ser menor a fecha_inicio', 422);
         }
         return [$inicio, $fin];
     }
@@ -134,21 +169,6 @@ class DisabilitiesController
     private function dias(DateTime $inicio, DateTime $fin): int
     {
         return $inicio->diff($fin)->days + 1;
-    }
-
-    /** El empleado debe existir en ms-empleados. */
-    private function validar_empleado(int $empleadoId, string $identidad): void
-    {
-        $r = ServiceClient::request('GET', Services::EMPLEADOS . "/empleados/$empleadoId", $identidad);
-        if ($r['status'] === 404) {
-            throw new ApiException('El empleado no existe', 422, ['empleado_id' => 'no existe']);
-        }
-        if ($r['status'] === 401) {
-            throw new ApiException('Usuario no autenticado o sesión inactiva', 401);
-        }
-        if ($r['status'] !== 200) {
-            throw new ApiException('No fue posible validar el empleado en ms-empleados', 502);
-        }
     }
 
     /**
@@ -165,9 +185,7 @@ class DisabilitiesController
             $q->where('id', '!=', $ignorarId);
         }
         if ($q->exists()) {
-            throw new ApiException('Incapacidad duplicada', 409, [
-                'fecha_inicio' => 'el empleado ya tiene una incapacidad que se cruza con ese rango de fechas',
-            ]);
+            throw new DomainException('Incapacidad duplicada: el empleado ya tiene una que se cruza con ese rango de fechas', 409);
         }
     }
 }
