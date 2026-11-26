@@ -1,17 +1,42 @@
-# Probar con la extension "REST Client" de VS Code.
-# Primero ejecuta el login. Despues, cada peticion lleva la cabecera:
-#   Authorization: Usuario <usuario o correo>
-# Cambia @usuario para probar con otro usuario (o usa el correo).
+# =====================================================================
+#  PRUEBAS DE LOS 4 MICROSERVICIOS  (extension "REST Client" de VS Code)
+# =====================================================================
+#  COMO USARLO
+#   1. Enciende los 4 servicios (8091, 8081, 8071, 8061).
+#   2. Ejecuta primero el LOGIN de admin (seccion 1).
+#   3. Corre cada seccion de arriba hacia abajo: primero los  OK  y luego los  RECHAZOS.
+#   4. Cada peticion indica el codigo que debe devolver (200, 201, 401, 404, 409, 422).
+#
+#  Verificacion sin tokens: cada peticion lleva
+#       Authorization: Usuario <usuario o correo>
+#
+#  Los RECHAZOS usan los datos del .sql (admin, empleados 1 y 2, incapacidades 1 y 2).
+#  Los datos nuevos usan {{$timestamp}} para poder repetir las pruebas sin choques.
+# =====================================================================
 
 @auth = http://127.0.0.1:8091
 @empleados = http://127.0.0.1:8081
 @incapacidades = http://127.0.0.1:8071
 @seguimiento = http://127.0.0.1:8061
+
+# Usuario que se envia en la cabecera (puede ser usuario o correo)
 @usuario = admin
 
-############################ AUTH (8091) ############################
+# Ids que se llenan solos al ejecutar los POST marcados con "# @name"
+@usuarioId = {{crearUsuario.response.body.$.id}}
+@usuarioInactivo = {{crearUsuarioInactivo.response.body.$.usuario}}
+@empleadoId = {{crearEmpleado.response.body.$.id}}
+@incapId = {{crearIncapacidad.response.body.$.id}}
+@incapSegId = {{crearIncapSeg.response.body.$.id}}
 
-### Login (usuario o correo + contrasena). Abre la sesion.
+
+###################################################################
+###  1. AUTH  (puerto 8091)  -  login, logout, validacion, usuarios
+###################################################################
+
+### ---------- OK: lo que SI funciona ----------
+
+### OK 200 - Login con usuario + contrasena (abre la sesion)
 POST {{auth}}/auth/login
 Content-Type: application/json
 
@@ -20,61 +45,212 @@ Content-Type: application/json
   "contrasena": "admin123"
 }
 
-### Validar sesion (lo usan los demas microservicios)
+### OK 200 - Login tambien funciona con el correo
+POST {{auth}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "admin@empresa.com",
+  "contrasena": "admin123"
+}
+
+### OK 200 - Validar sesion (esto lo consultan los otros microservicios)
 GET {{auth}}/auth/validar
 Authorization: Usuario {{usuario}}
 
-### Logout
-POST {{auth}}/auth/logout
-Authorization: Usuario {{usuario}}
-
-### Usuarios (CRUD)
+### OK 200 - Listar usuarios
 GET {{auth}}/usuarios
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Consultar usuario por id
+GET {{auth}}/usuarios/1
+Authorization: Usuario {{usuario}}
+
+### OK 201 - Crear usuario
+# @name crearUsuario
 POST {{auth}}/usuarios
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 {
   "nombre": "Maria Perez",
-  "correo": "maria@empresa.com",
-  "usuario": "maria",
+  "correo": "maria{{$timestamp}}@empresa.com",
+  "usuario": "maria{{$timestamp}}",
   "contrasena": "maria123",
   "rol": "gestion_humana"
 }
 
-###
-PUT {{auth}}/usuarios/3
+### OK 200 - Editar usuario (basta enviar lo que cambia)
+PUT {{auth}}/usuarios/{{usuarioId}}
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 { "rol": "administrador" }
 
-###
-DELETE {{auth}}/usuarios/3
+### OK 200 - Eliminar el usuario recien creado
+DELETE {{auth}}/usuarios/{{usuarioId}}
 Authorization: Usuario {{usuario}}
 
-############################ EMPLEADOS (8081) ############################
+### OK 200 - Flujo de logout, paso 1: gestionhumana inicia sesion
+POST {{auth}}/auth/login
+Content-Type: application/json
 
-### Listar / buscar (filtros opcionales: documento, area, estado)
+{
+  "usuario": "gestionhumana",
+  "contrasena": "gh123"
+}
+
+### OK 200 - Flujo de logout, paso 2: gestionhumana cierra sesion
+POST {{auth}}/auth/logout
+Authorization: Usuario gestionhumana
+
+
+### ---------- RECHAZOS: lo que el sistema NO deja ----------
+
+### RECHAZA 401 - Contrasena incorrecta
+POST {{auth}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "admin",
+  "contrasena": "mala"
+}
+
+### RECHAZA 401 - Usuario que no existe
+POST {{auth}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "fantasma",
+  "contrasena": "admin123"
+}
+
+### RECHAZA 422 - Login sin contrasena
+POST {{auth}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "admin" }
+
+### RECHAZA 401 - Pedir algo sin enviar la cabecera Authorization
+GET {{auth}}/usuarios
+
+### RECHAZA 401 - Usuario que no existe en la cabecera
+GET {{auth}}/usuarios
+Authorization: Usuario fantasma
+
+### RECHAZA 401 - Gestionhumana ya cerro sesion (logout funciona)
+GET {{auth}}/usuarios
+Authorization: Usuario gestionhumana
+
+### RECHAZA 409 - Usuario duplicado (admin ya existe)
+POST {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombre": "Otro Admin",
+  "correo": "otro{{$timestamp}}@empresa.com",
+  "usuario": "admin",
+  "contrasena": "x12345",
+  "rol": "empleado"
+}
+
+### RECHAZA 409 - Correo duplicado
+POST {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombre": "Otro Admin",
+  "correo": "admin@empresa.com",
+  "usuario": "nuevo{{$timestamp}}",
+  "contrasena": "x12345",
+  "rol": "empleado"
+}
+
+### RECHAZA 422 - Rol que no existe
+POST {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombre": "Prueba",
+  "correo": "prueba{{$timestamp}}@empresa.com",
+  "usuario": "prueba{{$timestamp}}",
+  "contrasena": "x12345",
+  "rol": "superjefe"
+}
+
+### RECHAZA 422 - Correo con formato invalido
+POST {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombre": "Prueba",
+  "correo": "esto-no-es-un-correo",
+  "usuario": "prueba{{$timestamp}}",
+  "contrasena": "x12345",
+  "rol": "empleado"
+}
+
+### RECHAZA 404 - Usuario que no existe
+GET {{auth}}/usuarios/999
+Authorization: Usuario {{usuario}}
+
+### Usuario inactivo, paso 1 (OK 201): crear un usuario inactivo
+# @name crearUsuarioInactivo
+POST {{auth}}/usuarios
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombre": "Usuario de Baja",
+  "correo": "baja{{$timestamp}}@empresa.com",
+  "usuario": "baja{{$timestamp}}",
+  "contrasena": "baja123",
+  "rol": "empleado",
+  "estado": "inactivo"
+}
+
+### Usuario inactivo, paso 2 - RECHAZA 403: no puede iniciar sesion
+POST {{auth}}/auth/login
+Content-Type: application/json
+
+{
+  "usuario": "{{usuarioInactivo}}",
+  "contrasena": "baja123"
+}
+
+
+###################################################################
+###  2. EMPLEADOS  (puerto 8081)
+###################################################################
+
+### ---------- OK: lo que SI funciona ----------
+
+### OK 200 - Listar todos los empleados
 GET {{empleados}}/empleados
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Buscar por documento
 GET {{empleados}}/empleados?documento=1000123456
 Authorization: Usuario {{usuario}}
 
-###
-GET {{empleados}}/empleados?area=Tecnologia&estado=activo
+### OK 200 - Buscar por area
+GET {{empleados}}/empleados?area=Tecnologia
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Buscar por estado
+GET {{empleados}}/empleados?estado=activo
+Authorization: Usuario {{usuario}}
+
+### OK 200 - Consultar empleado por id
 GET {{empleados}}/empleados/1
 Authorization: Usuario {{usuario}}
 
-### Crear
+### OK 201 - Crear empleado
+# @name crearEmpleado
 POST {{empleados}}/empleados
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
@@ -82,16 +258,16 @@ Content-Type: application/json
 {
   "nombres": "Ana",
   "apellidos": "Gomez",
-  "documento": "1000999888",
-  "correo": "ana@empresa.com",
+  "documento": "{{$timestamp}}",
+  "correo": "ana{{$timestamp}}@empresa.com",
   "telefono": "3005550000",
   "cargo": "Contadora",
   "area": "Finanzas",
   "fecha_ingreso": "2025-03-01"
 }
 
-### Editar (puede enviarse solo lo que cambia)
-PUT {{empleados}}/empleados/1
+### OK 200 - Editar empleado (basta enviar lo que cambia)
+PUT {{empleados}}/empleados/{{empleadoId}}
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
@@ -100,46 +276,183 @@ Content-Type: application/json
   "area": "Tecnologia"
 }
 
-### Cambiar estado (activo | inactivo)
-PUT {{empleados}}/empleados/1/estado
+### OK 200 - Cambiar estado a inactivo
+PUT {{empleados}}/empleados/{{empleadoId}}/estado
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 { "estado": "inactivo" }
 
-############################ INCAPACIDADES (8071) ############################
+### OK 200 - Cambiar estado de vuelta a activo
+PUT {{empleados}}/empleados/{{empleadoId}}/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
 
-### Listar / buscar (empleado_id, estado, tipo, fecha, desde, hasta)
+{ "estado": "activo" }
+
+
+### ---------- RECHAZOS: lo que el sistema NO deja ----------
+
+### RECHAZA 401 - Sin sesion (usuario inexistente en la cabecera)
+GET {{empleados}}/empleados
+Authorization: Usuario fantasma
+
+### RECHAZA 409 - Documento duplicado (ya existe 1000123456)
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Pedro",
+  "apellidos": "Lopez",
+  "documento": "1000123456",
+  "correo": "pedro{{$timestamp}}@empresa.com",
+  "telefono": "3000000000",
+  "cargo": "Auxiliar",
+  "area": "Finanzas",
+  "fecha_ingreso": "2025-01-10"
+}
+
+### RECHAZA 409 - Correo duplicado (ya existe carlos@empresa.com)
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Pedro",
+  "apellidos": "Lopez",
+  "documento": "{{$timestamp}}",
+  "correo": "carlos@empresa.com",
+  "telefono": "3000000000",
+  "cargo": "Auxiliar",
+  "area": "Finanzas",
+  "fecha_ingreso": "2025-01-10"
+}
+
+### RECHAZA 409 - Editar usando el documento de otro empleado
+PUT {{empleados}}/empleados/{{empleadoId}}
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "documento": "1000456789" }
+
+### RECHAZA 422 - Faltan campos obligatorios
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Pedro",
+  "documento": "{{$timestamp}}"
+}
+
+### RECHAZA 422 - Correo con formato invalido
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Pedro",
+  "apellidos": "Lopez",
+  "documento": "{{$timestamp}}",
+  "correo": "no-es-correo",
+  "telefono": "3000000000",
+  "cargo": "Auxiliar",
+  "area": "Finanzas",
+  "fecha_ingreso": "2025-01-10"
+}
+
+### RECHAZA 422 - Fecha que no existe (30 de febrero)
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Pedro",
+  "apellidos": "Lopez",
+  "documento": "{{$timestamp}}",
+  "correo": "pedro{{$timestamp}}@empresa.com",
+  "telefono": "3000000000",
+  "cargo": "Auxiliar",
+  "area": "Finanzas",
+  "fecha_ingreso": "2026-02-30"
+}
+
+### RECHAZA 422 - Fecha de ingreso futura
+POST {{empleados}}/empleados
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "nombres": "Pedro",
+  "apellidos": "Lopez",
+  "documento": "{{$timestamp}}",
+  "correo": "pedro{{$timestamp}}@empresa.com",
+  "telefono": "3000000000",
+  "cargo": "Auxiliar",
+  "area": "Finanzas",
+  "fecha_ingreso": "2030-01-01"
+}
+
+### RECHAZA 422 - Estado que no existe
+PUT {{empleados}}/empleados/{{empleadoId}}/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "estado": "vacaciones" }
+
+### RECHAZA 422 - Filtro con estado invalido
+GET {{empleados}}/empleados?estado=vacaciones
+Authorization: Usuario {{usuario}}
+
+### RECHAZA 404 - Empleado que no existe
+GET {{empleados}}/empleados/999
+Authorization: Usuario {{usuario}}
+
+
+###################################################################
+###  3. INCAPACIDADES  (puerto 8071)
+###  (usan el empleado creado en la seccion 2)
+###################################################################
+
+### ---------- OK: lo que SI funciona ----------
+
+### OK 200 - Listar todas
 GET {{incapacidades}}/incapacidades
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Buscar por empleado
 GET {{incapacidades}}/incapacidades?empleado_id=1
 Authorization: Usuario {{usuario}}
 
-###
-GET {{incapacidades}}/incapacidades?estado=aprobada&tipo=enfermedad_general
+### OK 200 - Buscar por estado
+GET {{incapacidades}}/incapacidades?estado=aprobada
 Authorization: Usuario {{usuario}}
 
-### Vigentes en un dia
+### OK 200 - Buscar por tipo
+GET {{incapacidades}}/incapacidades?tipo=enfermedad_general
+Authorization: Usuario {{usuario}}
+
+### OK 200 - Buscar por fecha (las vigentes ese dia)
 GET {{incapacidades}}/incapacidades?fecha=2026-06-03
 Authorization: Usuario {{usuario}}
 
-### Que se crucen con un rango
+### OK 200 - Buscar por rango (las que se cruzan con junio)
 GET {{incapacidades}}/incapacidades?desde=2026-06-01&hasta=2026-06-30
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Consultar por id
 GET {{incapacidades}}/incapacidades/1
 Authorization: Usuario {{usuario}}
 
-### Registrar (dias_incapacidad se calcula solo; estado inicial = registrada)
+### OK 201 - Registrar incapacidad (dias_incapacidad = 4, se calcula solo; estado inicial = registrada)
+# @name crearIncapacidad
 POST {{incapacidades}}/incapacidades
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 {
-  "empleado_id": 1,
+  "empleado_id": {{empleadoId}},
   "fecha_inicio": "2026-07-01",
   "fecha_fin": "2026-07-04",
   "tipo": "enfermedad_general",
@@ -148,8 +461,8 @@ Content-Type: application/json
   "observaciones": "Reposo en casa"
 }
 
-### Editar fechas / observaciones / estado
-PUT {{incapacidades}}/incapacidades/3
+### OK 200 - Editar fechas y observaciones (los dias se recalculan: ahora 6)
+PUT {{incapacidades}}/incapacidades/{{incapId}}
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
@@ -158,52 +471,286 @@ Content-Type: application/json
   "observaciones": "Se extiende el reposo"
 }
 
-### Cambiar estado (directo, sin dejar historial)
-PUT {{incapacidades}}/incapacidades/3/estado
+### OK 200 - Cambiar estado (directo, no deja historial)
+PUT {{incapacidades}}/incapacidades/{{incapId}}/estado
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 { "estado": "en_revision" }
 
-### Finalizar
-PUT {{incapacidades}}/incapacidades/3/finalizar
+### OK 200 - Finalizar incapacidad
+PUT {{incapacidades}}/incapacidades/{{incapId}}/finalizar
 Authorization: Usuario {{usuario}}
 
-############################ SEGUIMIENTO (8061) ############################
 
-### Listar (incapacidad_id, estado, usuario_responsable, fecha)
+### ---------- RECHAZOS: lo que el sistema NO deja ----------
+
+### RECHAZA 401 - Sin sesion
+GET {{incapacidades}}/incapacidades
+Authorization: Usuario fantasma
+
+### RECHAZA 422 - El empleado no existe (lo valida con ms-empleados)
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": 999,
+  "fecha_inicio": "2026-09-01",
+  "fecha_fin": "2026-09-03",
+  "tipo": "enfermedad_general",
+  "diagnostico_general": "Gripe",
+  "entidad_medica": "Clinica Central"
+}
+
+### RECHAZA 409 - Se cruza con la incapacidad 1 del empleado 1 (1 al 5 de junio)
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": 1,
+  "fecha_inicio": "2026-06-03",
+  "fecha_fin": "2026-06-07",
+  "tipo": "enfermedad_general",
+  "diagnostico_general": "Gripe",
+  "entidad_medica": "Clinica Central"
+}
+
+### RECHAZA 422 - Fecha fin menor que fecha inicio
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": 1,
+  "fecha_inicio": "2026-09-10",
+  "fecha_fin": "2026-09-05",
+  "tipo": "enfermedad_general",
+  "diagnostico_general": "Gripe",
+  "entidad_medica": "Clinica Central"
+}
+
+### RECHAZA 422 - Fecha que no existe
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": 1,
+  "fecha_inicio": "2026-13-45",
+  "fecha_fin": "2026-09-05",
+  "tipo": "enfermedad_general",
+  "diagnostico_general": "Gripe",
+  "entidad_medica": "Clinica Central"
+}
+
+### RECHAZA 422 - Tipo de incapacidad que no existe
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": 1,
+  "fecha_inicio": "2026-09-01",
+  "fecha_fin": "2026-09-03",
+  "tipo": "vacaciones",
+  "diagnostico_general": "Gripe",
+  "entidad_medica": "Clinica Central"
+}
+
+### RECHAZA 422 - Faltan campos obligatorios
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "empleado_id": 1 }
+
+### RECHAZA 422 - Editar dejando fecha fin antes de la fecha inicio
+PUT {{incapacidades}}/incapacidades/{{incapId}}
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "fecha_fin": "2026-06-01" }
+
+### RECHAZA 422 - Estado que no existe
+PUT {{incapacidades}}/incapacidades/{{incapId}}/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "estado": "archivada" }
+
+### RECHAZA 422 - Filtro de fecha con formato incorrecto
+GET {{incapacidades}}/incapacidades?fecha=03/06/2026
+Authorization: Usuario {{usuario}}
+
+### RECHAZA 404 - Incapacidad que no existe
+GET {{incapacidades}}/incapacidades/999
+Authorization: Usuario {{usuario}}
+
+
+###################################################################
+###  4. SEGUIMIENTO  (puerto 8061)
+###  (consulta y actualiza incapacidades por dentro)
+###################################################################
+
+### ---------- OK: lo que SI funciona ----------
+
+### OK 200 - Listar todos los seguimientos
 GET {{seguimiento}}/seguimientos
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Filtrar por incapacidad y estado
 GET {{seguimiento}}/seguimientos?incapacidad_id=1&estado=aprobada
 Authorization: Usuario {{usuario}}
 
-###
+### OK 200 - Filtrar por usuario responsable
+GET {{seguimiento}}/seguimientos?usuario_responsable=admin
+Authorization: Usuario {{usuario}}
+
+### OK 200 - Filtrar por fecha
+GET {{seguimiento}}/seguimientos?fecha=2026-06-02
+Authorization: Usuario {{usuario}}
+
+### OK 200 - Consultar un seguimiento por id
 GET {{seguimiento}}/seguimientos/1
 Authorization: Usuario {{usuario}}
 
-### Historial completo de una incapacidad
+### OK 200 - Historial completo de la incapacidad 1 (comentarios y cambios de estado)
 GET {{seguimiento}}/seguimientos/incapacidad/1
 Authorization: Usuario {{usuario}}
 
-### Registrar seguimiento (actualiza tambien el estado en incapacidades; el responsable es el usuario de la cabecera)
+### Preparacion, OK 201 - Crear una incapacidad nueva (en ms-incapacidades) para probar el seguimiento
+# @name crearIncapSeg
+POST {{incapacidades}}/incapacidades
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "empleado_id": {{empleadoId}},
+  "fecha_inicio": "2026-08-10",
+  "fecha_fin": "2026-08-12",
+  "tipo": "licencia_medica",
+  "diagnostico_general": "Control medico",
+  "entidad_medica": "Hospital Regional"
+}
+
+### OK 201 - Registrar seguimiento (cambia el estado a en_revision; responsable = usuario de la cabecera)
 POST {{seguimiento}}/seguimientos
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 {
-  "incapacidad_id": 2,
-  "comentario": "Soportes medicos validados",
-  "estado": "aprobada"
+  "incapacidad_id": {{incapSegId}},
+  "comentario": "Se reciben los soportes medicos",
+  "estado": "en_revision"
 }
 
-### Actualizar estado de una incapacidad (deja registro en el historial; comentario opcional)
-PUT {{seguimiento}}/seguimientos/incapacidad/2/estado
+### Verificacion, OK 200 - La incapacidad ya aparece en_revision (lo actualizo seguimiento)
+GET {{incapacidades}}/incapacidades/{{incapSegId}}
+Authorization: Usuario {{usuario}}
+
+### OK 201 - Actualizar estado (comentario opcional; si falta, se genera uno)
+PUT {{seguimiento}}/seguimientos/incapacidad/{{incapSegId}}/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "estado": "aprobada" }
+
+### OK 201 - Solo una observacion (mismo estado, no cambia nada en incapacidades)
+POST {{seguimiento}}/seguimientos
 Authorization: Usuario {{usuario}}
 Content-Type: application/json
 
 {
-  "estado": "finalizada",
-  "comentario": "El empleado se reintegro"
+  "incapacidad_id": {{incapSegId}},
+  "comentario": "Se notifica al empleado",
+  "estado": "aprobada",
+  "fecha": "2026-08-11"
 }
+
+### OK 200 - Historial de la incapacidad nueva (3 registros)
+GET {{seguimiento}}/seguimientos/incapacidad/{{incapSegId}}
+Authorization: Usuario {{usuario}}
+
+
+### ---------- RECHAZOS: lo que el sistema NO deja ----------
+
+### RECHAZA 401 - Sin sesion
+GET {{seguimiento}}/seguimientos
+Authorization: Usuario fantasma
+
+### RECHAZA 422 - Comentario vacio (no se permiten seguimientos vacios)
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "incapacidad_id": 1,
+  "comentario": "   ",
+  "estado": "aprobada"
+}
+
+### RECHAZA 422 - La incapacidad no existe (lo valida con ms-incapacidades)
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "incapacidad_id": 999,
+  "comentario": "Prueba",
+  "estado": "aprobada"
+}
+
+### RECHAZA 422 - Usuario responsable distinto al usuario autenticado
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "incapacidad_id": 1,
+  "comentario": "Prueba",
+  "estado": "aprobada",
+  "usuario_responsable": "otro"
+}
+
+### RECHAZA 422 - Estado que no existe
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "incapacidad_id": 1,
+  "comentario": "Prueba",
+  "estado": "archivada"
+}
+
+### RECHAZA 422 - Fecha invalida
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{
+  "incapacidad_id": 1,
+  "comentario": "Prueba",
+  "estado": "aprobada",
+  "fecha": "ayer"
+}
+
+### RECHAZA 422 - Faltan campos obligatorios
+POST {{seguimiento}}/seguimientos
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "incapacidad_id": 1 }
+
+### RECHAZA 422 - Actualizar estado sin indicar el estado
+PUT {{seguimiento}}/seguimientos/incapacidad/1/estado
+Authorization: Usuario {{usuario}}
+Content-Type: application/json
+
+{ "comentario": "Sin estado" }
+
+### RECHAZA 404 - Seguimiento que no existe
+GET {{seguimiento}}/seguimientos/999
+Authorization: Usuario {{usuario}}
