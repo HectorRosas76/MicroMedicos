@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Empleados · IncaMed</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/menu.css">
+    <link rel="stylesheet" href="../css/pagina.css">
+  <link rel="shortcut icon" href="../images/Logo1.png" type="image/x-icon">
+</head>
+<body class="con-menu">
+    <aside id="menu" class="menu"></aside>
+
+    <main class="contenido">
+        <header class="encabezado">
+            <div>
+                <h1>Empleados</h1>
+                <p class="sub">Registra y consulta al personal de la empresa.</p>
+            </div>
+            <button type="button" class="btn" id="btnNuevo">Nuevo empleado</button>
+        </header>
+
+        <form id="filtros" class="filtros" novalidate>
+            <div class="campo">
+                <label for="fDocumento">Documento</label>
+                <input id="fDocumento" inputmode="numeric" placeholder="Número exacto">
+            </div>
+            <div class="campo">
+                <label for="fArea">Área</label>
+                <input id="fArea" placeholder="Ej. Tecnologia">
+            </div>
+            <div class="campo">
+                <label for="fEstado">Estado</label>
+                <select id="fEstado">
+                    <option value="">Todos</option>
+                    <option value="activo">Activo</option>
+                    <option value="inactivo">Inactivo</option>
+                </select>
+            </div>
+            <div class="filtros-acciones">
+                <button type="submit" class="btn">Buscar</button>
+                <button type="button" class="btn btn-sec" id="btnLimpiar">Limpiar</button>
+            </div>
+        </form>
+
+        <p id="resumen" class="resumen" aria-live="polite"></p>
+
+        <div class="tabla-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Empleado</th>
+                        <th>Documento</th>
+                        <th>Cargo</th>
+                        <th>Área</th>
+                        <th>Ingreso</th>
+                        <th>Estado</th>
+                        <th><span class="sr-only">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <dialog id="dlgEmpleado" class="dialogo" aria-labelledby="tituloDlg">
+        <form id="formEmpleado" novalidate>
+            <h2 id="tituloDlg">Nuevo empleado</h2>
+            <p id="errorForm" class="aviso" role="alert" hidden></p>
+
+            <div class="grid-form">
+                <div class="campo">
+                    <label for="nombres">Nombres</label>
+                    <input id="nombres" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="apellidos">Apellidos</label>
+                    <input id="apellidos" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="documento">Documento de identificación</label>
+                    <input id="documento" inputmode="numeric" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="correo">Correo electrónico</label>
+                    <input id="correo" type="email" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="telefono">Teléfono</label>
+                    <input id="telefono" type="tel" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="fecha_ingreso">Fecha de ingreso</label>
+                    <input id="fecha_ingreso" type="date">
+                </div>
+                <div class="campo">
+                    <label for="cargo">Cargo</label>
+                    <input id="cargo" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="area">Área</label>
+                    <input id="area" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="acciones">
+                <button type="button" class="btn btn-sec" id="btnCancelar">Cancelar</button>
+                <button type="submit" class="btn" id="btnGuardar">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="../js/components/base_components.js"></script>
+    <script src="../js/components/empleados_components.js"></script>
+    <script src="../js/services/base_services.js"></script>
+    <script src="../js/services/auth_services.js"></script>
+    <script src="../js/services/empleados_services.js"></script>
+    <script src="../js/empleados.js"></script>
+</body>
+</html>

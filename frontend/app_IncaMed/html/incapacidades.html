@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incapacidades · IncaMed</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/menu.css">
+    <link rel="stylesheet" href="../css/pagina.css">
+      <link rel="shortcut icon" href="../images/Logo1.png" type="image/x-icon">
+</head>
+<body class="con-menu">
+    <aside id="menu" class="menu"></aside>
+
+    <main class="contenido">
+        <header class="encabezado">
+            <div>
+                <h1>Incapacidades</h1>
+                <p class="sub">Registra incapacidades médicas y consulta su estado.</p>
+            </div>
+            <button type="button" class="btn" id="btnNueva">Registrar incapacidad</button>
+        </header>
+
+        <form id="filtros" class="filtros" novalidate>
+            <div class="campo">
+                <label for="fEmpleado">Empleado</label>
+                <select id="fEmpleado"><option value="">Todos</option></select>
+            </div>
+            <div class="campo">
+                <label for="fEstado">Estado</label>
+                <select id="fEstado">
+                    <option value="">Todos</option>
+                    <option value="registrada">Registrada</option>
+                    <option value="en_revision">En revisión</option>
+                    <option value="aprobada">Aprobada</option>
+                    <option value="rechazada">Rechazada</option>
+                    <option value="finalizada">Finalizada</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="fTipo">Tipo</label>
+                <select id="fTipo">
+                    <option value="">Todos</option>
+                    <option value="enfermedad_general">Enfermedad general</option>
+                    <option value="accidente_laboral">Accidente laboral</option>
+                    <option value="licencia_medica">Licencia médica</option>
+                    <option value="incapacidad_temporal">Incapacidad temporal</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="fFecha">Vigente el día</label>
+                <input id="fFecha" type="date">
+            </div>
+            <div class="filtros-acciones">
+                <button type="submit" class="btn">Buscar</button>
+                <button type="button" class="btn btn-sec" id="btnLimpiar">Limpiar</button>
+            </div>
+        </form>
+
+        <p id="resumen" class="resumen" aria-live="polite"></p>
+
+        <div class="tabla-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Empleado</th>
+                        <th>Tipo</th>
+                        <th>Periodo</th>
+                        <th>Días</th>
+                        <th>Estado</th>
+                        <th>Entidad médica</th>
+                        <th><span class="sr-only">Acciones</span></th>
+                    </tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <dialog id="dlgIncapacidad" class="dialogo" aria-labelledby="tituloDlg">
+        <form id="formIncapacidad" novalidate>
+            <h2 id="tituloDlg">Registrar incapacidad</h2>
+            <p id="errorForm" class="aviso" role="alert" hidden></p>
+
+            <div class="grid-form">
+                <div class="campo">
+                    <label for="empleado_id">Empleado</label>
+                    <select id="empleado_id"><option value="">Selecciona un empleado</option></select>
+                </div>
+                <div class="campo">
+                    <label for="tipo">Tipo de incapacidad</label>
+                    <select id="tipo">
+                        <option value="">Selecciona un tipo</option>
+                        <option value="enfermedad_general">Enfermedad general</option>
+                        <option value="accidente_laboral">Accidente laboral</option>
+                        <option value="licencia_medica">Licencia médica</option>
+                        <option value="incapacidad_temporal">Incapacidad temporal</option>
+                    </select>
+                </div>
+                <div class="campo">
+                    <label for="fecha_inicio">Fecha de inicio</label>
+                    <input id="fecha_inicio" type="date">
+                </div>
+                <div class="campo">
+                    <label for="fecha_fin">Fecha de fin</label>
+                    <input id="fecha_fin" type="date">
+                    <small id="dias" aria-live="polite"></small>
+                </div>
+                <div class="campo">
+                    <label for="diagnostico_general">Diagnóstico general</label>
+                    <input id="diagnostico_general" autocomplete="off">
+                </div>
+                <div class="campo">
+                    <label for="entidad_medica">Entidad médica</label>
+                    <input id="entidad_medica" autocomplete="off">
+                </div>
+                <div class="campo ancho-total" id="campoEstado" hidden>
+                    <label for="estado">Estado</label>
+                    <select id="estado">
+                        <option value="registrada">Registrada</option>
+                        <option value="en_revision">En revisión</option>
+                        <option value="aprobada">Aprobada</option>
+                        <option value="rechazada">Rechazada</option>
+                        <option value="finalizada">Finalizada</option>
+                    </select>
+                    <small>El cambio de estado queda registrado en el historial de seguimiento.</small>
+                </div>
+                <div class="campo ancho-total">
+                    <label for="observaciones">Observaciones (opcional)</label>
+                    <textarea id="observaciones"></textarea>
+                </div>
+            </div>
+
+            <div class="acciones">
+                <button type="button" class="btn btn-sec" id="btnCancelar">Cancelar</button>
+                <button type="submit" class="btn" id="btnGuardar">Guardar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="../js/components/base_components.js"></script>
+    <script src="../js/components/incapacidades_components.js"></script>
+    <script src="../js/services/base_services.js"></script>
+    <script src="../js/services/auth_services.js"></script>
+    <script src="../js/services/empleados_services.js"></script>
+    <script src="../js/services/incapacidades_services.js"></script>
+    <script src="../js/services/seguimientos_services.js"></script>
+    <script src="../js/incapacidades.js"></script>
+</body>
+</html>

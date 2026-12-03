@@ -1,11 +1,41 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Iniciar sesión · IncaMed</title>
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/pagina.css">
+      <link rel="shortcut icon" href="../images/Logo1.png" type="image/x-icon">
 </head>
-<body>
-    
+<body class="pagina-login">
+    <main class="login">
+        <section class="login-marca">
+            <img src="../images/Logo1.png" alt="Logo de IncaMed" width="88" height="88">
+            <h1>IncaMed</h1>
+            <p>Gestión de incapacidades médicas de Corporate Solutions.</p>
+        </section>
+
+        <section class="login-form">
+            <h2>Iniciar sesión</h2>
+            <p id="aviso" class="aviso" role="alert" hidden></p>
+            <form id="formLogin" novalidate>
+                <div class="campo">
+                    <label for="usuario">Usuario o correo</label>
+                    <input id="usuario" name="usuario" autocomplete="username" required autofocus>
+                </div>
+                <div class="campo">
+                    <label for="contrasena">Contraseña</label>
+                    <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" required>
+                </div>
+                <button class="btn" type="submit" id="btnEntrar">Ingresar</button>
+            </form>
+        </section>
+    </main>
+
+    <script src="../js/components/base_components.js"></script>
+    <script src="../js/services/base_services.js"></script>
+    <script src="../js/services/auth_services.js"></script>
+    <script src="../js/login.js"></script>
 </body>
 </html>

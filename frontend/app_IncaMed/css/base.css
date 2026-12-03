@@ -1,8 +1,175 @@
-body   {
-    background-color: #f5f5f5;
+/* =========================================================
+   base.css  ->  variables, reset y piezas reutilizables
+   (botones, formularios, tablas, etiquetas de estado, avisos)
+   ========================================================= */
+
+:root {
+    /* Colores tomados del logo (verde) + neutros con un toque verdoso */
+    --verde: #00963f;
+    --verde-oscuro: #0b5d2e;
+    --verde-claro: #e3f3e8;
+    --tinta: #14211a;
+    --suave: #56665c;
+    --papel: #f2f5f1;
+    --superficie: #ffffff;
+    --linea: #d8dfd7;
+    --error: #9b1c1c;
+    --error-fondo: #fbe6e6;
+
+    /* Un color de texto + uno de fondo por cada estado */
+    --registrada: #2f4d75;      --registrada-fondo: #e4ebf5;
+    --en_revision: #7a4f00;     --en_revision-fondo: #fbefd0;
+    --aprobada: #0b5d2e;        --aprobada-fondo: #dcf1e2;
+    --rechazada: #9b1c1c;       --rechazada-fondo: #fbe6e6;
+    --finalizada: #3d3d3d;      --finalizada-fondo: #e8e8e8;
+    --activo: #0b5d2e;          --activo-fondo: #dcf1e2;
+    --inactivo: #6b6b6b;        --inactivo-fondo: #ececec;
+
+    --radio: 6px;
+    --fuente: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: var(--fuente);
+    color: var(--tinta);
+    background: var(--papel);
+    line-height: 1.5;
 }
 
 h1, h2, h3, h4, h5, h6 {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    color: #333;
+    font-family: var(--fuente);
+    color: var(--tinta);
+    line-height: 1.2;
+    margin: 0 0 0.5rem;
+    letter-spacing: -0.01em;
+}
+h1 { font-size: 1.75rem; font-weight: 700; }
+h2 { font-size: 1.25rem; font-weight: 650; }
+h3 { font-size: 1.05rem; font-weight: 650; }
+p  { margin: 0 0 0.75rem; }
+a  { color: var(--verde-oscuro); }
+
+[hidden] { display: none !important; }
+
+/* Foco visible para quien navega con teclado */
+:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+
+/* ---------- Botones ---------- */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 0.4rem;
+    padding: 0.55rem 1rem;
+    font: inherit; font-weight: 600; text-decoration: none;
+    color: #fff; background: var(--verde);
+    border: 1px solid var(--verde); border-radius: var(--radio);
+    cursor: pointer;
+}
+.btn:hover { background: var(--verde-oscuro); border-color: var(--verde-oscuro); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-sec { color: var(--tinta); background: var(--superficie); border-color: var(--linea); }
+.btn-sec:hover { background: var(--verde-claro); border-color: var(--verde); }
+
+.btn-peligro { background: var(--error); border-color: var(--error); }
+.btn-peligro:hover { background: #7a1515; border-color: #7a1515; }
+
+.btn-sm { padding: 0.3rem 0.65rem; font-size: 0.875rem; }
+
+/* ---------- Formularios ---------- */
+.campo { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.9rem; }
+.campo label { font-size: 0.875rem; font-weight: 600; }
+.campo small { color: var(--suave); }
+
+input, select, textarea {
+    width: 100%;
+    padding: 0.5rem 0.65rem;
+    font: inherit; color: var(--tinta);
+    background: var(--superficie);
+    border: 1px solid #aeb9b0; border-radius: var(--radio);
+}
+input:disabled, select:disabled, textarea:disabled { background: #eef1ed; color: var(--suave); }
+textarea { resize: vertical; min-height: 5rem; }
+
+.grid-form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+.grid-form .ancho-total { grid-column: 1 / -1; }
+
+/* ---------- Avisos ---------- */
+.aviso {
+    padding: 0.65rem 0.85rem; margin-bottom: 1rem;
+    color: var(--error); background: var(--error-fondo);
+    border-left: 4px solid var(--error); border-radius: var(--radio);
+    font-size: 0.925rem;
+}
+
+/* ---------- Tablas ---------- */
+.tabla-wrap {
+    overflow-x: auto;
+    background: var(--superficie);
+    border: 1px solid var(--linea); border-radius: var(--radio);
+}
+table { width: 100%; border-collapse: collapse; font-size: 0.925rem; }
+th, td { padding: 0.65rem 0.85rem; text-align: left; vertical-align: middle; }
+thead th {
+    font-size: 0.825rem; font-weight: 650; color: var(--suave);
+    background: #f7f9f6; border-bottom: 1px solid var(--linea); white-space: nowrap;
+}
+tbody tr + tr td { border-top: 1px solid var(--linea); }
+tbody tr:hover td { background: #fafcf9; }
+td.vacio { text-align: center; color: var(--suave); padding: 2rem 1rem; }
+td.acciones-celda { white-space: nowrap; text-align: right; }
+td.acciones-celda > * { margin-left: 0.25rem; }
+
+/* ---------- Etiquetas de estado ----------
+   Siempre llevan texto (no solo color) para que se entiendan sin distinguir colores. */
+.estado {
+    display: inline-block; padding: 0.15rem 0.6rem;
+    font-size: 0.8rem; font-weight: 650; white-space: nowrap;
+    border-radius: 999px;
+}
+.estado-registrada  { color: var(--registrada);  background: var(--registrada-fondo); }
+.estado-en_revision { color: var(--en_revision); background: var(--en_revision-fondo); }
+.estado-aprobada    { color: var(--aprobada);    background: var(--aprobada-fondo); }
+.estado-rechazada   { color: var(--rechazada);   background: var(--rechazada-fondo); }
+.estado-finalizada  { color: var(--finalizada);  background: var(--finalizada-fondo); }
+.estado-activo      { color: var(--activo);      background: var(--activo-fondo); }
+.estado-inactivo    { color: var(--inactivo);    background: var(--inactivo-fondo); }
+
+/* ---------- Mensajes emergentes (toasts) ---------- */
+#toasts {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 50;
+    display: flex; flex-direction: column; gap: 0.5rem; max-width: min(24rem, calc(100vw - 2rem));
+}
+.toast {
+    padding: 0.7rem 0.95rem; color: #fff; background: var(--verde-oscuro);
+    border-radius: var(--radio); font-size: 0.925rem;
+}
+.toast-error { background: var(--error); }
+
+/* ---------- Ventanas modales (<dialog>) ---------- */
+.dialogo {
+    width: min(40rem, calc(100vw - 2rem));
+    padding: 1.5rem; color: var(--tinta);
+    background: var(--superficie);
+    border: 1px solid var(--linea); border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(16, 38, 26, 0.25);
+}
+.dialogo::backdrop { background: rgba(16, 38, 26, 0.5); }
+.dialogo-chico { width: min(26rem, calc(100vw - 2rem)); }
+.dialogo .acciones { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+
+@media (max-width: 560px) {
+    .grid-form { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}
+
+/* Texto que solo leen los lectores de pantalla */
+.sr-only {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }

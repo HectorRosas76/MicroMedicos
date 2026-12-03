@@ -1,3 +1,57 @@
-section{
-    background-color: aqua;
+/* =========================================================
+   menu.css  ->  barra lateral de navegación
+   (el HTML lo genera pintarMenu() en js/ui.js)
+   ========================================================= */
+
+.con-menu {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    min-height: 100vh;
+}
+
+.menu {
+    position: sticky; top: 0; height: 100vh;
+    display: flex; flex-direction: column; gap: 1.5rem;
+    padding: 1.25rem 1rem;
+    color: #e6f0e9; background: #10261a;
+}
+
+.menu-marca {
+    display: flex; align-items: center; gap: 0.65rem;
+    color: #fff; font-size: 1.2rem; font-weight: 700; text-decoration: none;
+}
+.menu-marca img { border-radius: 50%; background: #fff; }
+
+.menu nav { display: flex; flex-direction: column; gap: 0.25rem; }
+.menu nav a {
+    padding: 0.55rem 0.75rem;
+    color: #cfe0d4; text-decoration: none; font-weight: 600;
+    border-left: 4px solid transparent; border-radius: 0 var(--radio) var(--radio) 0;
+}
+.menu nav a:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.menu nav a[aria-current="page"] {
+    color: #fff; background: rgba(0, 150, 63, 0.28); border-left-color: #35d07a;
+}
+
+.menu-usuario {
+    margin-top: auto;
+    display: flex; flex-direction: column; gap: 0.15rem;
+    padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+.menu-usuario small { color: #9db8a5; margin-bottom: 0.6rem; }
+.menu-usuario .btn-sec { color: #e6f0e9; background: transparent; border-color: rgba(255, 255, 255, 0.35); }
+.menu-usuario .btn-sec:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* En pantallas pequeñas el menú pasa a ser una barra superior */
+@media (max-width: 860px) {
+    .con-menu { grid-template-columns: 1fr; }
+    .menu {
+        position: static; height: auto;
+        flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem;
+    }
+    .menu nav { flex-direction: row; flex-wrap: wrap; }
+    .menu nav a { border-left: 0; border-bottom: 3px solid transparent; border-radius: 0; }
+    .menu nav a[aria-current="page"] { border-bottom-color: #35d07a; }
+    .menu-usuario { margin-top: 0; margin-left: auto; padding-top: 0; border-top: 0; flex-direction: row; align-items: center; gap: 0.75rem; }
+    .menu-usuario small { margin-bottom: 0; }
 }
