@@ -116,6 +116,7 @@ const empty_table = (tbody, columns, text) => {
 
 // Llena un <select> conservando la primera opción ("Seleccionar", "Todos")
 const fill_select = (select, data, text) => {
+  const elegido = select.value; // para no perder lo que el usuario ya había elegido
   while (select.options.length > 1) select.remove(1);
   data.forEach((item) => {
     const option = document.createElement("option");
@@ -123,6 +124,7 @@ const fill_select = (select, data, text) => {
     option.textContent = text(item);
     select.appendChild(option);
   });
+  if ([...select.options].some((o) => o.value === elegido)) select.value = elegido;
 };
 
 /* ---------- Mensajes y confirmación ---------- */

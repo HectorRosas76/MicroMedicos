@@ -122,7 +122,12 @@
     $("dlgIncapacidad").showModal();
   };
 
-  $("btnNueva").addEventListener("click", () => abrirFormulario(null));
+  // Se vuelve a pedir la lista de empleados cada vez que se abre el formulario:
+  // así aparece cualquier empleado creado después de que esta página se cargó.
+  $("btnNueva").addEventListener("click", async () => {
+    await consultarEmpleados();
+    abrirFormulario(null);
+  });
   $("btnCancelar").addEventListener("click", () => $("dlgIncapacidad").close());
 
   const validar = (data, modificando) => {
@@ -180,6 +185,11 @@
     } finally {
       $("btnGuardar").disabled = false;
     }
+  });
+
+  // Si el navegador restaura la página desde su caché (botón "atrás"), recargarla con datos frescos
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) location.reload();
   });
 
   /* ---------- Inicio ---------- */
