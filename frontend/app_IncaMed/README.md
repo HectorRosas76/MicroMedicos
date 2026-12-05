@@ -1,30 +1,60 @@
 # IncaMed – Frontend
 
-Frontend de la app de incapacidades médicas (HTML5 + CSS3 + JavaScript Vanilla, sin librerías).
+Interfaz web de la app de gestión de incapacidades médicas de *Corporate Solutions*.
+Está hecha solo con HTML5, CSS3 y JavaScript:
+es un conjunto de archivos estáticos que el navegador abre y que consumen, con `fetch`,
+los **4 microservicios** del backend.
 
-## Cómo ejecutarlo
-1. Enciende los 4 microservicios (puertos 8091, 8081, 8071 y 8061; ver `backend/leer.txt`).
-2. Desde esta carpeta (`app_IncaMed`) sirve los archivos: `php -S 127.0.0.1:5500`
-   (o abre `html/index.html` con Live Server de VS Code).
-3. Entra a http://127.0.0.1:5500/html/index.html
+---
 
-## Estructura
+## 1. Cómo ejecutarlo
+ Son archivos: lo único que
+tiene que estar encendido es el backend.
+
+1. Enciende los 4 microservicios (cada uno en su carpeta de `backend/`, en una terminal distinta):
+
+   | Microservicio | Puerto | Comando |
+   |---|---|---|
+   | `auth_ms` | 8091 | `php -S 127.0.0.1:8091 -t public` |
+   | `empleados_ms` | 8081 | `php -S 127.0.0.1:8081 -t public` |
+   | `incapacidades_ms` | 8071 | `php -S 127.0.0.1:8071 -t public` |
+   | `seguimiento_ms` | 8061 | `php -S 127.0.0.1:8061 -t public` |
+
+   Los **4 deben estar encendidos**: empleados, incapacidades y seguimiento le preguntan a `auth`
+   si el usuario tiene sesión, e incapacidades y seguimiento se consultan entre sí.
+
+2. Abre `frontend/app_IncaMed/html/index.html` en el navegador. 
+
+3. Inicia sesión con `admin` / `admin123` o `gestionhumana` / `gh123`.
+
+## 2. Qué hace cada carpeta
+
 ```
-html/        index (login) · empleados · incapacidades · seguimientos
-css/         base.css · menu.css · pagina.css
-images/      Logo1.png
-js/
-├── services/      comunicación con el backend (fetch, nada de DOM)
-│   ├── base_services.js            URLs, sesión, peticion()
-│   ├── auth_services.js            login / logout
-│   ├── empleados_services.js       queryEmployees, saveNewEmployee, updateEmployee, changeEmployeeStatus
-│   ├── incapacidades_services.js   queryDisabilities, queryDisability, saveNewDisability, updateDisability, finalizeDisability
-│   └── seguimientos_services.js    queryHistory, saveNewFollowup, changeFollowupStatus
-├── components/    construyen o dan formato al DOM
-│   ├── base_components.js          formato, celdas, botones, toast, confirmar, menú
-│   ├── empleados_components.js     rows_employees
-│   ├── incapacidades_components.js rows_disabilities
-│   └── seguimientos_components.js  summary_disability, timeline_followups
-└── login.js · empleados.js · incapacidades.js · seguimientos.js   lógica de cada página
+MicroMedicos/
+├── backend/                  los 4 microservicios (PHP + Slim + Eloquent)
+│   ├── auth_ms/              usuarios, login, logout, validación de sesión   (8091)
+│   ├── empleados_ms/         CRUD de empleados                                (8081)
+│   ├── incapacidades_ms/     CRUD de incapacidades                            (8071)
+│   └── seguimiento_ms/       historial y cambios de estado                    (8061)
+└── frontend/app_IncaMed/     esta aplicación
+    ├── html/                 las 4 pantallas
+    ├── css/                  el aspecto
+    ├── images/               el logo
+    └── js/                   la lógica
+        ├── services/         hablan con el backend
+        ├── components/       dibujan en pantalla
+        └── *.js              lógica de cada página
 ```
-Orden de los `<script>` en cada HTML: components base → components del módulo → services base → services → js de la página.
+
+### Códigos de respuesta
+
+| Código | Significado |
+|---|---|
+| 200 / 201 | Correcto / creado |
+| 401 | Sin sesión, sesión cerrada o credenciales incorrectas |
+| 403 | Usuario inactivo |
+| 404 | El registro no existe |
+| 409 | Duplicado (documento, correo, usuario, o incapacidad en el mismo rango de fechas) |
+| 422 | Datos inválidos o campos obligatorios faltantes |
+| 502 / 503 | Otro microservicio respondió mal o está apagado |
+

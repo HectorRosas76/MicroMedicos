@@ -1,28 +1,10 @@
-# =====================================================================
-#  PRUEBAS DE LOS 4 MICROSERVICIOS  (extension "REST Client" de VS Code)
-# =====================================================================
-#  COMO USARLO
-#   1. Enciende los 4 servicios (8091, 8081, 8071, 8061).
-#   2. Ejecuta primero el LOGIN de admin (seccion 1).
-#   3. Corre cada seccion de arriba hacia abajo: primero los  OK  y luego los  RECHAZOS.
-#   4. Cada peticion indica el codigo que debe devolver (200, 201, 401, 404, 409, 422).
-#
-#  Verificacion sin tokens: cada peticion lleva
-#       Authorization: Usuario <usuario o correo>
-#
-#  Los RECHAZOS usan los datos del .sql (admin, empleados 1 y 2, incapacidades 1 y 2).
-#  Los datos nuevos usan {{$timestamp}} para poder repetir las pruebas sin choques.
-# =====================================================================
-
 @auth = http://127.0.0.1:8091
 @empleados = http://127.0.0.1:8081
 @incapacidades = http://127.0.0.1:8071
 @seguimiento = http://127.0.0.1:8061
 
-# Usuario que se envia en la cabecera (puede ser usuario o correo)
 @usuario = admin
 
-# Ids que se llenan solos al ejecutar los POST marcados con "# @name"
 @usuarioId = {{crearUsuario.response.body.$.id}}
 @usuarioInactivo = {{crearUsuarioInactivo.response.body.$.usuario}}
 @empleadoId = {{crearEmpleado.response.body.$.id}}
