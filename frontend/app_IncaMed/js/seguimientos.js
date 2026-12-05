@@ -1,4 +1,4 @@
-// Página de seguimiento: historial y trazabilidad (ms-seguimiento, puerto 8061)
+// Página de seguimiento (ms-seguimiento, puerto 8061)
 (() => {
   if (!pintarMenu("seguimientos")) return;
 
@@ -6,7 +6,7 @@
 
   let incapacidades = [];
   let nombres = new Map();
-  let actual = null; // la incapacidad que se está viendo
+  let actual = null;
 
   const nombreDe = (id) => nombres.get(Number(id)) || `Empleado #${id}`;
   const textoIncapacidad = (i) =>
@@ -15,7 +15,6 @@
   /* ---------- Carga inicial: empleados + incapacidades ---------- */
   const iniciar = async () => {
     try {
-      // Promise.all lanza las dos consultas a la vez, sin esperar una por una
       const [empleados, lista] = await Promise.all([queryEmployees(), queryDisabilities()]);
       nombres = new Map(empleados.map((e) => [Number(e.id), `${e.nombres} ${e.apellidos}`]));
       incapacidades = lista;
@@ -26,7 +25,7 @@
 
     fill_select($("selIncapacidad"), incapacidades, textoIncapacidad);
 
-    // Si venimos desde la pantalla de incapacidades (?incapacidad=3) abrimos esa directamente
+    // Si viene de la pantalla de incapacidades (?incapacidad=3), abre esa
     const id = new URLSearchParams(location.search).get("incapacidad");
     if (id && incapacidades.some((i) => String(i.id) === id)) {
       $("selIncapacidad").value = id;
@@ -36,7 +35,7 @@
 
   /* ---------- Mostrar una incapacidad y su historial ---------- */
   const pintarResumen = () => {
-    $("estadoSeg").value = actual.estado; // por defecto, el formulario propone el estado actual
+    $("estadoSeg").value = actual.estado;
     $("estadoRapido").value = actual.estado;
     summary_disability($("resumenIncapacidad"), actual, nombreDe(actual.empleado_id));
   };
@@ -64,7 +63,7 @@
     await consultarHistorial();
   };
 
-  // Después de registrar algo, el estado de la incapacidad pudo cambiar: la volvemos a pedir
+  // Vuelve a pedir la incapacidad porque su estado pudo cambiar
   const refrescar = async () => {
     try {
       const nueva = await queryDisability(actual.id);
@@ -92,7 +91,7 @@
     avisoForm($("errorSeg"), "");
     $("btnRegistrar").disabled = true;
     try {
-      // usuario_responsable no se envía: el backend usa el usuario de la sesión
+      // usuario_responsable lo pone el backend según la sesión
       await saveNewFollowup({
         incapacidad_id: actual.id,
         comentario,
@@ -119,7 +118,7 @@
     }
     $("btnEstado").disabled = true;
     try {
-      await changeFollowupStatus(actual.id, estado); // el backend genera el comentario
+      await changeFollowupStatus(actual.id, estado);
       toast(`Estado actualizado a ${NOMBRES_ESTADO[estado].toLowerCase()}.`);
       await refrescar();
     } catch (exception) {

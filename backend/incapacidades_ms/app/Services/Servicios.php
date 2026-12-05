@@ -5,18 +5,13 @@ namespace App\Services;
 use DomainException;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
-/**
- * Llamadas HTTP a otros microservicios (cURL nativo, sin dependencias nuevas).
- */
+/** Llamadas HTTP a otros microservicios con cURL. */
 class Servicios
 {
     const AUTH = 'http://127.0.0.1:8091';
     const EMPLEADOS = 'http://127.0.0.1:8081';
 
-    /**
-     * Verifica al usuario de la cabecera  Authorization: Usuario <usuario o correo>
-     * preguntandole a ms-auth. Devuelve los datos del usuario y la identidad enviada.
-     */
+    /** Verifica al usuario de la cabecera Authorization preguntandole a ms-auth. */
     public static function autenticar(Request $request): array
     {
         if (!preg_match('/^Usuario\s+(\S+)$/i', $request->getHeaderLine('Authorization'), $m)) {
@@ -44,7 +39,6 @@ class Servicios
         }
     }
 
-    /** @return array{status:int, data:mixed} */
     private static function llamar(string $metodo, string $url, string $identidad, ?array $body = null): array
     {
         $headers = ['Accept: application/json', 'Authorization: Usuario ' . $identidad];

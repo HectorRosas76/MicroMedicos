@@ -1,4 +1,4 @@
-// Componentes y utilidades compartidos por todas las páginas (construyen o dan formato al DOM)
+// Componentes y utilidades compartidos por todas las páginas
 
 const NOMBRES_ESTADO = {
   registrada: "Registrada", en_revision: "En revisión", aprobada: "Aprobada",
@@ -12,7 +12,7 @@ const NOMBRES_ROL = { administrador: "Administrador", gestion_humana: "Gestión 
 
 /* ---------- Formato ---------- */
 
-// Escapa texto antes de meterlo en innerHTML (evita inyectar HTML desde los datos)
+// Escapa texto antes de meterlo en innerHTML
 const esc = (texto) =>
   String(texto ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -24,13 +24,13 @@ const fecha = (texto) => {
   return `${d}/${m}/${a}`;
 };
 
-// Fecha de hoy como 'YYYY-MM-DD' (hora local, no UTC)
+// Fecha de hoy como 'YYYY-MM-DD'
 const hoy = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-// Días entre dos fechas 'YYYY-MM-DD', contando ambos extremos (del 1 al 4 = 4 días)
+// Días entre dos fechas, contando ambos extremos
 const diasEntre = (inicio, fin) => {
   if (!inicio || !fin) return null;
   const [ya, ma, da] = inicio.split("-").map(Number);
@@ -48,7 +48,7 @@ const cell = (content, className = "") => {
   return component;
 };
 
-// Celda con un texto principal y otro más pequeño debajo
+// Celda con un texto principal y otro pequeño debajo
 const cell_two_lines = (main, second) => {
   const component = document.createElement("td");
   const strong = document.createElement("strong");
@@ -59,7 +59,7 @@ const cell_two_lines = (main, second) => {
   return component;
 };
 
-// Etiqueta de estado: lleva texto además de color
+// Etiqueta de estado
 const badge = (estado) => {
   const component = document.createElement("span");
   component.className = "estado estado-" + estado;
@@ -114,9 +114,9 @@ const empty_table = (tbody, columns, text) => {
   tbody.appendChild(row);
 };
 
-// Llena un <select> conservando la primera opción ("Seleccionar", "Todos")
+// Llena un <select> conservando la primera opción
 const fill_select = (select, data, text) => {
-  const elegido = select.value; // para no perder lo que el usuario ya había elegido
+  const elegido = select.value;
   while (select.options.length > 1) select.remove(1);
   data.forEach((item) => {
     const option = document.createElement("option");
@@ -129,7 +129,7 @@ const fill_select = (select, data, text) => {
 
 /* ---------- Mensajes y confirmación ---------- */
 
-// Mensaje emergente. tipo: "ok" | "error"
+// Mensaje emergente ("ok" o "error")
 const toast = (mensaje, tipo = "ok") => {
   let caja = document.getElementById("toasts");
   if (!caja) {
@@ -145,13 +145,13 @@ const toast = (mensaje, tipo = "ok") => {
   setTimeout(() => component.remove(), tipo === "error" ? 6000 : 3500);
 };
 
-// Muestra (o esconde, si no hay mensaje) un aviso de error dentro de un formulario
+// Muestra o esconde el aviso de error de un formulario
 const avisoForm = (elemento, mensaje) => {
   elemento.textContent = mensaje || "";
   elemento.hidden = !mensaje;
 };
 
-// Pregunta de confirmación con <dialog>. Devuelve una promesa: true si el usuario acepta
+// Pregunta de confirmación; devuelve true si el usuario acepta
 const confirmar = (mensaje, textoBoton = "Confirmar") =>
   new Promise((resolver) => {
     const dlg = document.createElement("dialog");
@@ -174,7 +174,7 @@ const confirmar = (mensaje, textoBoton = "Confirmar") =>
 
 /* ---------- Sesión y menú lateral ---------- */
 
-// Si no hay sesión, manda al login. Devuelve el usuario o null
+// Si no hay sesión, manda al login
 const exigirSesion = () => {
   const usuario = Sesion.obtener();
   if (!usuario) location.replace("index.html");
@@ -191,7 +191,7 @@ const cerrarSesion = async () => {
   location.replace("index.html");
 };
 
-// Dibuja el menú dentro de <aside id="menu">. Devuelve el usuario, o null si no hay sesión
+// Dibuja el menú lateral
 const pintarMenu = (paginaActual) => {
   const usuario = exigirSesion();
   if (!usuario) return null;

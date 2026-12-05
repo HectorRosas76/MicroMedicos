@@ -27,7 +27,7 @@ class UsersController
             throw new DomainException('Usuario inactivo', 403);
         }
 
-        $user->sesion_activa = true; // sesion abierta
+        $user->sesion_activa = true;
         $user->save();
 
         return [
@@ -49,7 +49,7 @@ class UsersController
         $user->save();
     }
 
-    /** Devuelve el usuario si existe, esta activo y tiene la sesion abierta (por usuario o correo). */
+    /** Devuelve el usuario si existe, esta activo y tiene sesion abierta. */
     function usuario_con_sesion(?string $identidad): ?Usuarios
     {
         if (!$identidad) {
@@ -63,10 +63,7 @@ class UsersController
             ->first();
     }
 
-    /**
-     * Acepta contrasenas con hash y las antiguas en texto plano del SQL de ejemplo
-     * (en ese caso, las convierte a hash en el primer login correcto).
-     */
+    /** Acepta hash y contrasenas en texto plano del SQL de ejemplo (las pasa a hash). */
     private function contrasena_correcta(Usuarios $user, string $plana): bool
     {
         $guardada = $user->contrasena;

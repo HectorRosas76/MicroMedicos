@@ -24,7 +24,7 @@ return function (App $app) {
         $group->get('/{id:[0-9]+}', [DisabilitiesRepository::class, 'get_disability']);
         $group->post('', [DisabilitiesRepository::class, 'create_disability']);
         $group->put('/{id:[0-9]+}', [DisabilitiesRepository::class, 'update_disability']);
-        // PUT (y no PATCH) porque el CORS actual solo permite GET, POST, PUT, DELETE, OPTIONS
+        // PUT y no PATCH: el CORS solo permite GET, POST, PUT, DELETE y OPTIONS
         $group->put('/{id:[0-9]+}/estado', [DisabilitiesRepository::class, 'change_disability_status']);
         $group->put('/{id:[0-9]+}/finalizar', [DisabilitiesRepository::class, 'finalize_disability']);
     })->add($auth);

@@ -6,7 +6,7 @@ const queryHistory = (incapacidadId) =>
 const saveNewFollowup = (item) =>
   peticion(SERVICIOS.seguimiento, "/seguimientos", { metodo: "POST", cuerpo: item });
 
-// Cambia el estado de la incapacidad y deja el registro en el historial
+// Cambia el estado y deja registro en el historial
 const changeFollowupStatus = (incapacidadId, estado, comentario) =>
   peticion(SERVICIOS.seguimiento, "/seguimientos/incapacidad/" + incapacidadId + "/estado", {
     metodo: "PUT",

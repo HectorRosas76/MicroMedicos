@@ -1,4 +1,4 @@
--- Base de datos de clientes_ms
+-- Base de datos de auth_ms
 CREATE DATABASE IF NOT EXISTS auth_db DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE auth_db;
 

@@ -1,7 +1,4 @@
-/* =========================================================
-   menu.css  ->  barra lateral de navegación
-   (el HTML lo genera pintarMenu() en js/ui.js)
-   ========================================================= */
+/* menu.css: barra lateral de navegación */
 
 .con-menu {
     display: grid;
@@ -42,7 +39,7 @@
 .menu-usuario .btn-sec { color: #e6f0e9; background: transparent; border-color: rgba(255, 255, 255, 0.35); }
 .menu-usuario .btn-sec:hover { background: rgba(255, 255, 255, 0.1); }
 
-/* En pantallas pequeñas el menú pasa a ser una barra superior */
+/* En pantallas pequeñas el menú pasa a barra superior */
 @media (max-width: 860px) {
     .con-menu { grid-template-columns: 1fr; }
     .menu {

@@ -13,7 +13,7 @@ const summary_disability = (container, item, nombre) => {
     </dl>`;
 };
 
-// El backend entrega el historial del más antiguo al más reciente; se muestra primero el último
+// Se muestra primero el seguimiento más reciente
 const timeline_followups = (list, data) => {
   list.innerHTML = "";
   if (data.length === 0) {

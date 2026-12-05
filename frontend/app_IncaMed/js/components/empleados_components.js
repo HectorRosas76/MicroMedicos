@@ -1,4 +1,4 @@
-// Filas de la tabla de empleados. "acciones" trae lo que hace cada botón: { editar, estado }
+// Filas de la tabla de empleados (acciones: { editar, estado })
 
 const rows_employees = (tbody, data, acciones) => {
   clear_table(tbody);

@@ -1,7 +1,4 @@
-/* =========================================================
-   pagina.css  ->  diseño de cada pantalla
-   (contenido, filtros, login, resumen y línea de tiempo)
-   ========================================================= */
+/* pagina.css: diseño de cada pantalla */
 
 .contenido { padding: 2rem clamp(1rem, 3vw, 2.5rem); min-width: 0; }
 

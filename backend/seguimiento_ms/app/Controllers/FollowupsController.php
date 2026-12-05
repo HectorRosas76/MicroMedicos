@@ -41,7 +41,7 @@ class FollowupsController
         return $followup;
     }
 
-    /** Historial completo de una incapacidad (comentarios y cambios de estado), en orden cronologico. */
+    /** Historial completo de una incapacidad, en orden cronologico. */
     function history(int $incapacidadId): Collection
     {
         return Seguimientos::where('incapacidad_id', $incapacidadId)
@@ -50,13 +50,10 @@ class FollowupsController
             ->get();
     }
 
-    /**
-     * Registra un seguimiento. Si el estado es distinto al actual de la incapacidad,
-     * tambien lo actualiza en ms-incapacidades.
-     */
+    /** Registra un seguimiento; si el estado cambia, actualiza la incapacidad. */
     function create(array $data, string $identidad, string $usuarioAutenticado): Seguimientos
     {
-        $this->requeridos($data, ['incapacidad_id', 'comentario', 'estado']); // no seguimientos vacios
+        $this->requeridos($data, ['incapacidad_id', 'comentario', 'estado']);
         $incapacidadId = $this->entero('incapacidad_id', $data['incapacidad_id']);
         $this->enum('estado', $data['estado'], self::ESTADOS);
 
@@ -64,7 +61,7 @@ class FollowupsController
             ? $this->fecha('fecha', $data['fecha'])->format('Y-m-d')
             : date('Y-m-d');
 
-        // El responsable es el usuario autenticado (existe y tiene sesion activa)
+        // El responsable es el usuario autenticado
         $responsable = $data['usuario_responsable'] ?? $usuarioAutenticado;
         if ($responsable !== $usuarioAutenticado) {
             throw new DomainException("usuario_responsable debe ser el usuario autenticado ($usuarioAutenticado)", 422);

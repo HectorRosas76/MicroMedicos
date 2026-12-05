@@ -1,5 +1,4 @@
-// Filas de la tabla de incapacidades. "nombreDe" convierte empleado_id en nombre.
-// "acciones" trae lo que hace cada botón: { editar, finalizar }
+// Filas de la tabla de incapacidades (acciones: { editar, finalizar })
 
 const rows_disabilities = (tbody, data, nombreDe, acciones) => {
   clear_table(tbody);

@@ -10,8 +10,7 @@ use Slim\Routing\RouteCollectorProxy;
 
 return function (App $app) {
 
-    // Verificacion por usuario o correo: Authorization: Usuario <usuario o correo>
-    // (en auth se valida contra la BD; los demas microservicios le preguntan a /auth/validar)
+    // Verifica usuario o correo contra la BD
     $auth = function (Request $request, RequestHandler $handler) {
         $identidad = null;
         if (preg_match('/^Usuario\s+(\S+)$/i', $request->getHeaderLine('Authorization'), $m)) {

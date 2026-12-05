@@ -1,6 +1,6 @@
-// Utilidades compartidas por los servicios (solo comunicación con el backend, nada de DOM)
+// Utilidades compartidas por los servicios (solo comunicación con el backend)
 
-// Dirección de cada microservicio (los puertos están en backend/leer.txt)
+// Dirección de cada microservicio
 const SERVICIOS = {
   auth: "http://127.0.0.1:8091",
   empleados: "http://127.0.0.1:8081",
@@ -8,8 +8,7 @@ const SERVICIOS = {
   seguimiento: "http://127.0.0.1:8061",
 };
 
-// Sesión: el backend no usa tokens, identifica al usuario con la cabecera
-// "Authorization: Usuario <usuario>". Se guarda en sessionStorage (se borra al cerrar la pestaña).
+// Sesión guardada en sessionStorage; se borra al cerrar la pestaña
 const Sesion = {
   guardar: (usuario) => sessionStorage.setItem("usuario", JSON.stringify(usuario)),
   obtener: () => {
@@ -39,7 +38,7 @@ const responseError = async (response, fallback) => {
   }
 };
 
-// Convierte {a: 1, b: ""} en "?a=1" (ignora los valores vacíos)
+// Convierte {a: 1, b: ""} en "?a=1" (ignora los vacíos)
 const consulta = (filtros = {}) => {
   const params = new URLSearchParams();
   Object.entries(filtros).forEach(([clave, valor]) => {
@@ -51,7 +50,7 @@ const consulta = (filtros = {}) => {
   return texto ? "?" + texto : "";
 };
 
-// Única función que usa fetch: devuelve el JSON o lanza un ApiError con el mensaje del backend
+// Única función que usa fetch; lanza ApiError si algo falla
 const peticion = async (base, ruta, { metodo = "GET", cuerpo } = {}) => {
   const usuario = Sesion.obtener();
   const cabeceras = { Accept: "application/json" };
@@ -66,12 +65,12 @@ const peticion = async (base, ruta, { metodo = "GET", cuerpo } = {}) => {
       body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
     });
   } catch (exception) {
-    // fetch solo falla así cuando no hay conexión (servicio apagado)
+    // Sin conexión (servicio apagado)
     throw new ApiError("No hay conexión con el servicio en " + base + ". Verifica que esté encendido.", 0);
   }
 
   if (!response.ok) {
-    // 401 con sesión guardada = el backend ya no reconoce la sesión: volver al login
+    // 401 con sesión guardada: la sesión ya no es válida, vuelve al login
     if (response.status === 401 && usuario) {
       Sesion.limpiar();
       location.href = "index.html?expirada=1";

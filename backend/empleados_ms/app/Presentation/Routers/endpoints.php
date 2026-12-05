@@ -24,7 +24,7 @@ return function (App $app) {
         $group->get('/{id:[0-9]+}', [EmployeesRepository::class, 'get_employee']);
         $group->post('', [EmployeesRepository::class, 'create_employee']);
         $group->put('/{id:[0-9]+}', [EmployeesRepository::class, 'update_employee']);
-        // PUT (y no PATCH) porque el CORS actual solo permite GET, POST, PUT, DELETE, OPTIONS
+        // PUT y no PATCH: el CORS solo permite GET, POST, PUT, DELETE y OPTIONS
         $group->put('/{id:[0-9]+}/estado', [EmployeesRepository::class, 'change_employee_status']);
     })->add($auth);
 };

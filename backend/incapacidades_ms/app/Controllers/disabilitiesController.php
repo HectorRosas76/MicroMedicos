@@ -13,11 +13,7 @@ class DisabilitiesController
     const TIPOS = ['enfermedad_general', 'accidente_laboral', 'licencia_medica', 'incapacidad_temporal'];
     const ESTADOS = ['registrada', 'en_revision', 'aprobada', 'rechazada', 'finalizada'];
 
-    /**
-     * Lista incapacidades. Filtros opcionales:
-     * empleado_id, estado, tipo,
-     * fecha (incapacidades vigentes ese dia) o desde/hasta (que se crucen con ese rango).
-     */
+    /** Lista incapacidades con filtros opcionales. */
     function all(array $f = []): Collection
     {
         $q = Incapacidades::query();
@@ -66,17 +62,17 @@ class DisabilitiesController
         $this->enum('tipo', $data['tipo'], self::TIPOS);
         [$inicio, $fin] = $this->rango($data);
 
-        Servicios::validarEmpleado($empleadoId, $identidad);   // consulta a ms-empleados
+        Servicios::validarEmpleado($empleadoId, $identidad);
         $this->validar_duplicado($empleadoId, $inicio, $fin);
 
         $data['empleado_id'] = $empleadoId;
-        $data['dias_incapacidad'] = $this->dias($inicio, $fin); // calculado, no se recibe
-        $data['estado'] = 'registrada';                          // estado inicial
+        $data['dias_incapacidad'] = $this->dias($inicio, $fin);
+        $data['estado'] = 'registrada';
 
         return Incapacidades::create($data);
     }
 
-    /** Edita fechas, observaciones, estado, etc. (no el empleado). Acepta cambios parciales. */
+    /** Edita una incapacidad (no el empleado); acepta cambios parciales. */
     function update(int $id, array $data): Incapacidades
     {
         $disability = $this->find_disabilities_by_id($id);
@@ -171,10 +167,7 @@ class DisabilitiesController
         return $inicio->diff($fin)->days + 1;
     }
 
-    /**
-     * Un empleado no puede tener dos incapacidades que se crucen en fechas
-     * (las rechazadas no cuentan).
-     */
+    /** Un empleado no puede tener incapacidades cruzadas en fechas (salvo rechazadas). */
     private function validar_duplicado(int $empleadoId, DateTime $inicio, DateTime $fin, ?int $ignorarId = null): void
     {
         $q = Incapacidades::where('empleado_id', $empleadoId)

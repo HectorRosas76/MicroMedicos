@@ -1,6 +1,6 @@
 // Página de empleados (ms-empleados, puerto 8081)
 (() => {
-  if (!pintarMenu("empleados")) return; // sin sesión: ya redirigió al login
+  if (!pintarMenu("empleados")) return;
 
   const $ = (id) => document.getElementById(id);
   const CAMPOS = {
@@ -8,7 +8,7 @@
     telefono: "Teléfono", cargo: "Cargo", area: "Área", fecha_ingreso: "Fecha de ingreso",
   };
 
-  let empleados = []; // empleados que se están mostrando
+  let empleados = [];
   let id_empleado = null; // null = registrando, con valor = modificando
 
   const mostrarEmpleados = () => {
@@ -59,7 +59,7 @@
     id_empleado = empleado ? empleado.id : null;
     $("tituloDlg").textContent = empleado ? "Modificar empleado" : "Registrar empleado";
     avisoForm($("errorForm"), "");
-    $("fecha_ingreso").max = hoy(); // el navegador ya impide elegir fechas futuras
+    $("fecha_ingreso").max = hoy();
     Object.keys(CAMPOS).forEach((campo) => {
       $(campo).value = empleado ? String(empleado[campo] ?? "").slice(0, campo === "fecha_ingreso" ? 10 : undefined) : "";
     });
@@ -70,7 +70,7 @@
   $("btnNuevo").addEventListener("click", () => abrirFormulario(null));
   $("btnCancelar").addEventListener("click", () => $("dlgEmpleado").close());
 
-  // Validación en el cliente. Devuelve un texto de error o null si todo está bien
+  // Validación en el cliente; devuelve el error o null
   const validar = (data) => {
     const faltan = Object.keys(CAMPOS).filter((c) => !data[c]).map((c) => CAMPOS[c]);
     if (faltan.length) return "Completa los campos: " + faltan.join(", ") + ".";
@@ -103,7 +103,7 @@
       $("dlgEmpleado").close();
       consultarEmpleados();
     } catch (exception) {
-      // Aquí llegan los 409 (documento o correo duplicado) y los 422 del backend
+      // Aquí llegan los 409 y 422 del backend
       avisoForm($("errorForm"), exception.message);
     } finally {
       $("btnGuardar").disabled = false;

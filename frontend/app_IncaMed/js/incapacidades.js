@@ -1,13 +1,13 @@
-// Página de incapacidades (ms-incapacidades 8071; ms-empleados 8081 para los nombres)
+// Página de incapacidades (ms-incapacidades, puerto 8071)
 (() => {
   if (!pintarMenu("incapacidades")) return;
 
   const $ = (id) => document.getElementById(id);
 
   let incapacidades = [];
-  let nombres = new Map(); // id de empleado -> "Nombres Apellidos"
+  let nombres = new Map();
   let id_incapacidad = null; // null = registrando, con valor = modificando
-  let estado_original = null; // para saber si el usuario cambió el estado al modificar
+  let estado_original = null;
 
   const nombreDe = (id) => nombres.get(Number(id)) || `Empleado #${id}`;
   const textoEmpleado = (e) => `${e.nombres} ${e.apellidos} (${e.documento})`;
@@ -54,8 +54,7 @@
     if (!ok) return;
     try {
       await finalizeDisability(incapacidad.id);
-      // Dejamos constancia en el historial. Como el estado ya es "finalizada",
-      // seguimiento solo guarda el comentario (no vuelve a cambiar nada en incapacidades).
+      // Deja constancia en el historial
       try {
         await saveNewFollowup({
           incapacidad_id: incapacidad.id, comentario: "Incapacidad finalizada", estado: "finalizada",
@@ -102,7 +101,7 @@
     $("campoEstado").hidden = !incapacidad;
 
     if (incapacidad) {
-      // Si el empleado está inactivo no aparece en la lista: lo agregamos para mostrarlo
+      // Un empleado inactivo no está en la lista: se agrega para poder mostrarlo
       if (![...$("empleado_id").options].some((o) => o.value === String(incapacidad.empleado_id))) {
         const option = document.createElement("option");
         option.value = incapacidad.empleado_id;
@@ -122,8 +121,7 @@
     $("dlgIncapacidad").showModal();
   };
 
-  // Se vuelve a pedir la lista de empleados cada vez que se abre el formulario:
-  // así aparece cualquier empleado creado después de que esta página se cargó.
+  // Vuelve a pedir los empleados al abrir el formulario
   $("btnNueva").addEventListener("click", async () => {
     await consultarEmpleados();
     abrirFormulario(null);
@@ -171,7 +169,7 @@
         toast("Incapacidad registrada.");
       } else {
         await updateDisability(id_incapacidad, data);
-        // Si cambió el estado, se hace por seguimiento: así queda en el historial
+        // El cambio de estado va por seguimiento para que quede en el historial
         const nuevoEstado = $("estado").value;
         if (nuevoEstado !== estado_original) {
           await changeFollowupStatus(id_incapacidad, nuevoEstado, "Estado cambiado desde Incapacidades");
@@ -181,20 +179,20 @@
       $("dlgIncapacidad").close();
       consultarIncapacidades();
     } catch (exception) {
-      avisoForm($("errorForm"), exception.message); // ej. 409: ya hay una incapacidad en esas fechas
+      avisoForm($("errorForm"), exception.message);
     } finally {
       $("btnGuardar").disabled = false;
     }
   });
 
-  // Si el navegador restaura la página desde su caché (botón "atrás"), recargarla con datos frescos
+  // Si el navegador restaura la página desde caché (botón atrás), la recarga
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) location.reload();
   });
 
   /* ---------- Inicio ---------- */
   (async () => {
-    await consultarEmpleados(); // primero los nombres, para que la tabla ya salga con ellos
+    await consultarEmpleados();
     consultarIncapacidades();
   })();
 })();

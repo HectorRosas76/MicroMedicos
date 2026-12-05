@@ -48,7 +48,7 @@ class EmployeesController
         $this->validar($data);
         $this->duplicados($data);
 
-        return Empleados::create($data); // solo guarda los campos de $fillable
+        return Empleados::create($data);
     }
 
     /** Acepta cambios parciales: se valida el resultado final. */

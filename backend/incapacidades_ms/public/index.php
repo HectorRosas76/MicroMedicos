@@ -11,8 +11,7 @@ $app = AppFactory::create();
 
 $disabilities_endpoints = require __DIR__ . '/../app/Presentation/Routers/endpoints.php';
 
-// Errores siempre en JSON. Va ANTES del CORS para que los errores tambien lleven cabeceras CORS.
-// Las validaciones lanzan DomainException(mensaje, codigo_http), ej: 422, 404, 409, 401.
+// Los errores salen siempre en JSON (DomainException con mensaje y codigo HTTP).
 $app->addErrorMiddleware(false, false, false)->setDefaultErrorHandler(
     function (Request $request, Throwable $e) use ($app) {
         $http = ($e instanceof DomainException || $e instanceof HttpException)

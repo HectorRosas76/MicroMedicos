@@ -2,7 +2,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
 
-  // Si ya hay sesión, no tiene sentido ver el login
+  // Con sesión abierta no se muestra el login
   if (Sesion.obtener()) {
     location.replace("incapacidades.html");
     return;
@@ -12,11 +12,11 @@
   }
 
   $("formLogin").addEventListener("submit", async (event) => {
-    event.preventDefault(); // evita que el formulario recargue la página
+    event.preventDefault();
     const usuario = $("usuario").value.trim();
     const contrasena = $("contrasena").value;
 
-    // Validación básica en el cliente (el backend vuelve a validar)
+    // Validación básica en el cliente
     if (!usuario || !contrasena) {
       avisoForm($("aviso"), "Escribe tu usuario (o correo) y tu contraseña.");
       return;

@@ -1,10 +1,7 @@
-/* =========================================================
-   base.css  ->  variables, reset y piezas reutilizables
-   (botones, formularios, tablas, etiquetas de estado, avisos)
-   ========================================================= */
+/* base.css: variables, reset y piezas reutilizables */
 
 :root {
-    /* Colores tomados del logo (verde) + neutros con un toque verdoso */
+    /* Colores del logo (verde) y neutros */
     --verde: #00963f;
     --verde-oscuro: #0b5d2e;
     --verde-claro: #e3f3e8;
@@ -16,7 +13,7 @@
     --error: #9b1c1c;
     --error-fondo: #fbe6e6;
 
-    /* Un color de texto + uno de fondo por cada estado */
+    /* Texto y fondo de cada estado */
     --registrada: #2f4d75;      --registrada-fondo: #e4ebf5;
     --en_revision: #7a4f00;     --en_revision-fondo: #fbefd0;
     --aprobada: #0b5d2e;        --aprobada-fondo: #dcf1e2;
@@ -54,7 +51,7 @@ a  { color: var(--verde-oscuro); }
 
 [hidden] { display: none !important; }
 
-/* Foco visible para quien navega con teclado */
+/* Foco visible al navegar con teclado */
 :focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
 
 /* ---------- Botones ---------- */
@@ -122,8 +119,7 @@ td.vacio { text-align: center; color: var(--suave); padding: 2rem 1rem; }
 td.acciones-celda { white-space: nowrap; text-align: right; }
 td.acciones-celda > * { margin-left: 0.25rem; }
 
-/* ---------- Etiquetas de estado ----------
-   Siempre llevan texto (no solo color) para que se entiendan sin distinguir colores. */
+/* ---------- Etiquetas de estado ---------- */
 .estado {
     display: inline-block; padding: 0.15rem 0.6rem;
     font-size: 0.8rem; font-weight: 650; white-space: nowrap;

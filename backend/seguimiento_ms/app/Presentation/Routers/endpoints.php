@@ -25,7 +25,7 @@ return function (App $app) {
         // Historial completo de una incapacidad
         $group->get('/incapacidad/{incapacidad_id:[0-9]+}', [FollowupsRepository::class, 'get_history']);
         $group->post('', [FollowupsRepository::class, 'create_followup']);
-        // Actualizar estado (PUT y no PATCH: el CORS actual solo permite GET, POST, PUT, DELETE, OPTIONS)
+        // Actualizar estado (PUT y no PATCH: el CORS no permite PATCH)
         $group->put('/incapacidad/{incapacidad_id:[0-9]+}/estado', [FollowupsRepository::class, 'change_disability_status']);
     })->add($auth);
 };
