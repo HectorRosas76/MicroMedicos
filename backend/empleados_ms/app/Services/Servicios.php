@@ -5,7 +5,7 @@ namespace App\Services;
 use DomainException;
 use Psr\Http\Message\ServerRequestInterface as Request;
 
-/** Llamadas HTTP a otros microservicios con cURL. */
+/** Llamadas HTTP a otros microservicios con URL. */
 class Servicios
 {
     const AUTH = 'http://127.0.0.1:8091';
